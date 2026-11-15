@@ -1,0 +1,89 @@
+import {
+  getBatchInventoryReport,
+  getExpiryReport,
+  getProductStockReport,
+  getStockMovementReport,
+  getStockSummary,
+} from "../services/reportService.js";
+import { parseNonNegativeInteger } from "../utils/queryValidation.js";
+
+async function getSummary(req, res, next) {
+  try {
+    const nearExpiryDays = parseNonNegativeInteger(
+      req.query.nearExpiryDays,
+      "nearExpiryDays",
+    );
+    const report = await getStockSummary(req.user.businessId, nearExpiryDays);
+
+    return res.status(200).json({ success: true, data: report });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getProducts(req, res, next) {
+  try {
+    const products = await getProductStockReport(req.user.businessId);
+
+    return res.status(200).json({
+      success: true,
+      count: products.length,
+      data: products,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getBatches(req, res, next) {
+  try {
+    const batches = await getBatchInventoryReport(req.user.businessId);
+
+    return res.status(200).json({
+      success: true,
+      count: batches.length,
+      data: batches,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getExpiry(req, res, next) {
+  try {
+    const nearExpiryDays = parseNonNegativeInteger(
+      req.query.nearExpiryDays,
+      "nearExpiryDays",
+    );
+    const report = await getExpiryReport(req.user.businessId, nearExpiryDays);
+
+    return res.status(200).json({
+      success: true,
+      expiredCount: report.expiredBatches.length,
+      nearExpiryCount: report.nearExpiryBatches.length,
+      data: report,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getMovements(req, res, next) {
+  try {
+    const movements = await getStockMovementReport(req.user.businessId, {
+      type: req.query.type,
+      startDate: req.query.startDate,
+      endDate: req.query.endDate,
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: movements.length,
+      data: movements,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export { getSummary, getProducts, getBatches, getExpiry, getMovements };
