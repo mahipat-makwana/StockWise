@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 
 import {
   createCategory,
@@ -13,10 +13,10 @@ const router = Router();
 
 router.use(protect);
 
-router.post("/", createCategory);
+router.post("/", authorizeRoles("owner"), createCategory);
 router.get("/", getCategories);
 router.get("/:categoryId", getCategory);
-router.patch("/:categoryId", updateCategory);
-router.delete("/:categoryId", deleteCategory);
+router.patch("/:categoryId", authorizeRoles("owner"), updateCategory);
+router.delete("/:categoryId", authorizeRoles("owner"), deleteCategory);
 
 export default router;

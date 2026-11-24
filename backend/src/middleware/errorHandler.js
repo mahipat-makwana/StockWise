@@ -13,12 +13,20 @@ function errorHandler(error, req, res, next) {
     });
   }
 
-  // Handle other errors
+  // Translate common request and schema validation failures to client errors.
+  if (error.name === "ValidationError" || error.name === "CastError") {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+
+  if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
+    return res.status(400).json({ success: false, message: "Malformed JSON request body" });
+  }
+
   const statusCode = error.statusCode || error.status || 500;
 
   return res.status(statusCode).json({
     success: false,
-    message: error.message || "Internal server error",
+    message: statusCode >= 500 ? "Internal server error" : (error.message || "Request failed"),
   });
 }
 

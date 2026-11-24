@@ -3,12 +3,8 @@ import { createHash } from "crypto";
 import RefreshToken from "../models/RefreshToken.js";
 
 async function logoutUser(refreshToken) {
-  if (typeof refreshToken !== "string") {
-    throw new Error("Invalid refresh token");
-  }
-  if (refreshToken.trim() === "") {
-    throw new Error("Missing refresh token");
-  }
+  // Logging out without a cookie is already complete; keep logout idempotent.
+  if (typeof refreshToken !== "string" || refreshToken.trim() === "") return;
   let verifyRefreshToken;
   try {
     verifyRefreshToken = jwt.verify(
@@ -16,10 +12,14 @@ async function logoutUser(refreshToken) {
       process.env.JWT_REFRESH_SECRET,
     );
     if (!verifyRefreshToken.userId || !verifyRefreshToken.sessionId) {
-      throw new Error("Invalid refresh token or token expired");
+      const error = new Error("Invalid refresh token or token expired");
+      error.statusCode = 401;
+      throw error;
     }
   } catch (error) {
-    throw new Error("Invalid refresh token or token expired");
+    const authError = new Error("Invalid refresh token or token expired");
+    authError.statusCode = 401;
+    throw authError;
   }
 
   const tokenHash = createHash("sha256").update(refreshToken).digest("hex");

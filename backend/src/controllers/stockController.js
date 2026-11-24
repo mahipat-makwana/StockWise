@@ -2,6 +2,7 @@ import stockIn from "../services/stockInService.js";
 import stockOut from "../services/stockOutService.js";
 import stockAdjustment from "../services/stockAdjustmentService.js";
 import { getStockMovements } from "../services/stockMovementService.js";
+import { refreshBusinessInventoryAlerts } from "../services/inventoryAlertScheduler.js";
 
 async function stockInController(req, res, next) {
   try {
@@ -10,6 +11,7 @@ async function stockInController(req, res, next) {
       req.user.businessId,
       req.user.userId,
     );
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     return res.status(201).json({
       success: true,
@@ -28,6 +30,7 @@ async function stockOutController(req, res, next) {
       req.user.businessId,
       req.user.userId,
     );
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     return res.status(200).json({
       success: true,
@@ -46,6 +49,7 @@ async function stockAdjustmentController(req, res, next) {
       req.user.businessId,
       req.user.userId,
     );
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     return res.status(200).json({
       success: true,

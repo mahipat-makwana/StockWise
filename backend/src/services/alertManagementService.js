@@ -47,7 +47,7 @@ async function resolveAlert(alertId, businessId) {
       status: "active",
     },
     {
-      $set: { status: "resolved" },
+      $set: { status: "resolved", dismissed: true },
     },
     {
       returnDocument: "after",

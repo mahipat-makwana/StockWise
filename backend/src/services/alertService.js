@@ -98,44 +98,37 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
     }
   }
 
-  // Insert new alerts or reactivate previously resolved alerts.
+  // Insert new alerts and refresh alerts that have not been dismissed.
   for (const alert of currentAlerts.values()) {
-    await Alert.updateOne(
-      {
-        businessId,
-        alertKey: alert.alertKey,
-      },
-      {
-        $set: {
-          productId: alert.productId,
-          batchId: alert.batchId,
-          type: alert.type,
-          message: alert.message,
-          status: "active",
-        },
-        $setOnInsert: {
-          businessId,
-          alertKey: alert.alertKey,
-        },
-      },
-      { upsert: true },
-    );
+    const existingAlert = await Alert.findOne({ businessId, alertKey: alert.alertKey });
+    if (!existingAlert) {
+      await Alert.create(alert);
+      continue;
+    }
+
+    existingAlert.productId = alert.productId;
+    existingAlert.batchId = alert.batchId;
+    existingAlert.type = alert.type;
+    existingAlert.message = alert.message;
+    // A user-dismissed alert stays dismissed while its condition persists.
+    // When the condition clears below, dismissal resets for a future recurrence.
+    if (!existingAlert.dismissed) existingAlert.status = "active";
+    await existingAlert.save();
   }
 
   // Resolve active alerts that are no longer applicable.
-  const activeAlertFilter = {
+  const staleAlertFilter = {
     businessId,
-    status: "active",
   };
 
   if (currentAlerts.size > 0) {
-    activeAlertFilter.alertKey = {
+    staleAlertFilter.alertKey = {
       $nin: [...currentAlerts.keys()],
     };
   }
 
-  const resolutionResult = await Alert.updateMany(activeAlertFilter, {
-    $set: { status: "resolved" },
+  const resolutionResult = await Alert.updateMany(staleAlertFilter, {
+    $set: { status: "resolved", dismissed: false },
   });
 
   return {

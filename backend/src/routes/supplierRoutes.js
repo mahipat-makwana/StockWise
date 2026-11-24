@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 
 import {
   createSupplier,
@@ -13,10 +13,10 @@ const router = Router();
 
 router.use(protect);
 
-router.post("/", createSupplier);
+router.post("/", authorizeRoles("owner"), createSupplier);
 router.get("/", getSuppliers);
 router.get("/:supplierId", getSupplier);
-router.patch("/:supplierId", updateSupplier);
-router.delete("/:supplierId", deleteSupplier);
+router.patch("/:supplierId", authorizeRoles("owner"), updateSupplier);
+router.delete("/:supplierId", authorizeRoles("owner"), deleteSupplier);
 
 export default router;

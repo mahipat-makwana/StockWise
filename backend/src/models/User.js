@@ -34,6 +34,15 @@ const userSchema = new mongoose.Schema(
       enum: ["owner", "staff"],
       default: "staff",
     },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } },
 );

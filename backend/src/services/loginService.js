@@ -5,21 +5,29 @@ import { randomUUID, createHash } from "crypto";
 import RefreshToken from "../models/RefreshToken.js";
 
 async function loginUser(email, password) {
+  const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 });
+  const unauthorized = (message) => Object.assign(new Error(message), { statusCode: 401 });
   if (typeof email !== "string" || email.trim() === "") {
-    throw new Error("Invalid email");
+    throw badRequest("Email is required");
   }
   if (typeof password !== "string" || password === "") {
-    throw new Error("Invalid password");
+    throw badRequest("Password is required");
   }
 
   const userEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ email: userEmail }).select("+password");
-  if (!user) {
-    throw new Error("Invalid email or password");
+  const user = await User.findOne({ email: userEmail })
+    .select("+password")
+    .populate("businessId", "name");
+  if (!user || user.isActive === false) {
+    throw unauthorized("Invalid email or password");
   }
   const credentials = await bcrypt.compare(password, user.password);
   if (!credentials) {
-    throw new Error("Invalid email or password");
+    throw unauthorized("Invalid email or password");
+  }
+
+  if (!user.businessId?._id || !user.businessId.name) {
+    throw unauthorized("Business account is unavailable");
   }
 
   // Generate unique session ID
@@ -28,8 +36,9 @@ async function loginUser(email, password) {
   // Access token payload
   const accessPayload = {
     userId: user._id,
-    businessId: user.businessId,
+    businessId: user.businessId._id,
     role: user.role,
+    tokenVersion: user.tokenVersion || 0,
   };
 
   // Refresh token payload
@@ -66,10 +75,11 @@ async function loginUser(email, password) {
     refreshToken,
     user: {
       userId: user._id,
-      businessId: user.businessId,
+      businessId: user.businessId._id,
       name: user.name,
       email: user.email,
       role: user.role,
+      businessName: user.businessId.name,
     },
   };
 }

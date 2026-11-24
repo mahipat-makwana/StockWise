@@ -45,14 +45,15 @@ async function refreshAccessToken(refreshToken) {
   }
 
   const user = await User.findById(verifyRefreshToken.userId);
-  if (!user) {
-    throw new Error("User not found");
+  if (!user || user.isActive === false) {
+    throw authError("Refresh token user is no longer available");
   }
 
   const accessPayload = {
     userId: user._id,
     businessId: user.businessId,
     role: user.role,
+    tokenVersion: user.tokenVersion || 0,
   };
   const accessToken = jwt.sign(accessPayload, process.env.JWT_ACCESS_SECRET, {
     expiresIn: process.env.JWT_ACCESS_EXPIRES_IN,

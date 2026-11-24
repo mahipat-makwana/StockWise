@@ -43,6 +43,10 @@ const alertSchema = new mongoose.Schema(
       enum: ["active", "resolved"],
       default: "active",
     },
+    dismissed: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: {

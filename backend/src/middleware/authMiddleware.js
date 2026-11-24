@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
+import User from "../models/User.js";
 
-function protect(req, res, next) {
+async function protect(req, res, next) {
   const authHeader = req.headers.authorization;
   if (typeof authHeader !== "string") {
     return res.status(401).json({
@@ -18,26 +19,53 @@ function protect(req, res, next) {
 
   const token = parts[1];
 
-  try {
-    if (!process.env.JWT_ACCESS_SECRET) {
-      return res.status(500).json({
-        success: false,
-        message: "Authentication configuration error",
-      });
-    }
-    const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+  if (!process.env.JWT_ACCESS_SECRET) {
+    return res.status(500).json({
+      success: false,
+      message: "Authentication configuration error",
+    });
+  }
 
+  let decoded;
+  try {
+    decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired access token",
+    });
+  }
+
+  if (
+    !decoded.userId ||
+    !decoded.businessId ||
+    !decoded.role ||
+    !["owner", "staff"].includes(decoded.role) ||
+    (decoded.tokenVersion !== undefined && !Number.isInteger(decoded.tokenVersion))
+  ) {
+    return res.status(401).json({
+      success: false,
+      message: "Invalid token payload",
+    });
+  }
+
+  try {
+    const user = await User.findById(decoded.userId)
+      .select("isActive tokenVersion")
+      .lean();
+    const tokenVersion = decoded.tokenVersion ?? 0;
+    const currentTokenVersion = user?.tokenVersion ?? 0;
     if (
-      !decoded.userId ||
-      !decoded.businessId ||
-      !decoded.role ||
-      !["owner", "staff"].includes(decoded.role)
+      !user ||
+      user.isActive === false ||
+      tokenVersion !== currentTokenVersion
     ) {
       return res.status(401).json({
         success: false,
-        message: "Invalid token payload",
+        message: "Account is inactive or no longer available",
       });
     }
+
     req.user = {
       userId: decoded.userId,
       businessId: decoded.businessId,
@@ -46,10 +74,7 @@ function protect(req, res, next) {
 
     return next();
   } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired access token",
-    });
+    return next(error);
   }
 }
 

@@ -4,10 +4,12 @@ import createProduct, {
   updateProduct,
   deleteProduct,
 } from "../services/productService.js";
+import { refreshBusinessInventoryAlerts } from "../services/inventoryAlertScheduler.js";
 
 async function create(req, res, next) {
   try {
     const product = await createProduct(req.body, req.user.businessId);
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     return res.status(201).json({
       success: true,
@@ -63,6 +65,7 @@ async function update(req, res, next) {
       req.user.businessId,
       req.body,
     );
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     if (!product) {
       return res.status(404).json({
@@ -87,6 +90,7 @@ async function remove(req, res, next) {
       req.params.productId,
       req.user.businessId,
     );
+    await refreshBusinessInventoryAlerts(req.user.businessId);
 
     if (!product) {
       return res.status(404).json({

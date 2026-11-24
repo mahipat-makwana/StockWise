@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
+import User from "../../src/models/User.js";
 
 import {
   protect,
@@ -64,6 +65,21 @@ function createNext() {
   next.wasCalled = () => called;
 
   return next;
+}
+
+function mockUserLookup(user) {
+  const originalFindById = User.findById;
+  User.findById = () => ({
+    select() {
+      return {
+        lean: async () => user,
+      };
+    },
+  });
+
+  return () => {
+    User.findById = originalFindById;
+  };
 }
 
 // ==========================================
@@ -155,7 +171,7 @@ test("protect: should return 401 when JWT contains an invalid role", () => {
   assert.equal(next.wasCalled(), false);
 });
 
-test("protect: should authenticate a valid owner token", () => {
+test("protect: should authenticate a valid owner token", async () => {
   const token = createToken({
     role: "owner",
   });
@@ -164,7 +180,12 @@ test("protect: should authenticate a valid owner token", () => {
   const res = createResponse();
   const next = createNext();
 
-  protect(req, res, next);
+  const restoreLookup = mockUserLookup({ isActive: true });
+  try {
+    await protect(req, res, next);
+  } finally {
+    restoreLookup();
+  }
 
   assert.deepEqual(req.user, {
     userId: "user123",
@@ -176,7 +197,7 @@ test("protect: should authenticate a valid owner token", () => {
   assert.equal(res.statusCode, null);
 });
 
-test("protect: should authenticate a valid staff token", () => {
+test("protect: should authenticate a valid staff token", async () => {
   const token = createToken({
     role: "staff",
   });
@@ -185,10 +206,49 @@ test("protect: should authenticate a valid staff token", () => {
   const res = createResponse();
   const next = createNext();
 
-  protect(req, res, next);
+  const restoreLookup = mockUserLookup({ isActive: true });
+  try {
+    await protect(req, res, next);
+  } finally {
+    restoreLookup();
+  }
 
   assert.equal(req.user.role, "staff");
   assert.equal(next.wasCalled(), true);
+});
+
+test("protect: should reject an inactive user's access token", async () => {
+  const token = createToken({ role: "staff" });
+  const req = createRequest(token);
+  const res = createResponse();
+  const next = createNext();
+  const restoreLookup = mockUserLookup({ isActive: false });
+
+  try {
+    await protect(req, res, next);
+  } finally {
+    restoreLookup();
+  }
+
+  assert.equal(res.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
+});
+
+test("protect: should reject an access token from before a credential reset", async () => {
+  const token = createToken({ role: "staff", tokenVersion: 1 });
+  const req = createRequest(token);
+  const res = createResponse();
+  const next = createNext();
+  const restoreLookup = mockUserLookup({ isActive: true, tokenVersion: 2 });
+
+  try {
+    await protect(req, res, next);
+  } finally {
+    restoreLookup();
+  }
+
+  assert.equal(res.statusCode, 401);
+  assert.equal(next.wasCalled(), false);
 });
 
 // ==========================================

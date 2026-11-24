@@ -22,12 +22,16 @@ describe("E2E HTTP Route Suite", () => {
   const BIZ_PHONE_B = "9222222222";
   const OWNER_EMAIL_A = "e2e-owner-a@stockwise.test";
   const OWNER_EMAIL_B = "e2e-owner-b@stockwise.test";
+  const STAFF_EMAIL_A = "e2e-staff-a@stockwise.test";
+  const STAFF_EMAIL_DENIED = "e2e-staff-denied@stockwise.test";
   const SUPPLIER_PHONE_A = "9333333333";
   const SKU_A = "E2E-RICE-001";
   const SKU_EXPIRY = "E2E-MILK-001";
 
   let tokenA;
   let tokenB;
+  let staffTokenA;
+  let staffTokenAfterPasswordChange;
   let cookieA;
   let businessIdA;
 
@@ -49,7 +53,9 @@ describe("E2E HTTP Route Suite", () => {
     await Supplier.deleteMany({ phone: SUPPLIER_PHONE_A });
     await Category.deleteMany({ name: /e2e/i });
     await RefreshToken.deleteMany({});
-    await User.deleteMany({ email: { $in: [OWNER_EMAIL_A, OWNER_EMAIL_B] } });
+    await User.deleteMany({
+      email: { $in: [OWNER_EMAIL_A, OWNER_EMAIL_B, STAFF_EMAIL_A, STAFF_EMAIL_DENIED] },
+    });
     await Business.deleteMany({ phone: { $in: [BIZ_PHONE_A, BIZ_PHONE_B] } });
   });
 
@@ -61,7 +67,9 @@ describe("E2E HTTP Route Suite", () => {
     await Supplier.deleteMany({ phone: SUPPLIER_PHONE_A });
     await Category.deleteMany({ name: /e2e/i });
     await RefreshToken.deleteMany({});
-    await User.deleteMany({ email: { $in: [OWNER_EMAIL_A, OWNER_EMAIL_B] } });
+    await User.deleteMany({
+      email: { $in: [OWNER_EMAIL_A, OWNER_EMAIL_B, STAFF_EMAIL_A, STAFF_EMAIL_DENIED] },
+    });
     await Business.deleteMany({ phone: { $in: [BIZ_PHONE_A, BIZ_PHONE_B] } });
 
     await mongoose.disconnect();
@@ -147,6 +155,7 @@ describe("E2E HTTP Route Suite", () => {
       assert.ok(res.body.data.accessToken);
 
       tokenA = res.body.data.accessToken;
+      assert.equal(res.body.data.user.businessName, "E2E Store A");
       const cookies = res.headers["set-cookie"];
       assert.ok(cookies && cookies.length > 0);
       cookieA = cookies.find((c) => c.startsWith("refreshToken="));
@@ -163,7 +172,17 @@ describe("E2E HTTP Route Suite", () => {
 
       assert.equal(res.status, 200);
       tokenB = res.body.data.accessToken;
+      assert.equal(res.body.data.user.businessName, "E2E Store B");
       assert.ok(tokenB);
+    });
+
+    it("GET /api/v1/users/me should return the authenticated user's business name", async () => {
+      const res = await request(app)
+        .get("/api/v1/users/me")
+        .set("Authorization", `Bearer ${tokenA}`);
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.businessName, "E2E Store A");
     });
 
     it("POST /api/v1/auth/refresh should issue new access token using cookie", async () => {
@@ -180,6 +199,90 @@ describe("E2E HTTP Route Suite", () => {
       const res = await request(app).get("/api/v1/categories");
       assert.equal(res.status, 401);
       assert.equal(res.body.success, false);
+    });
+  });
+
+  // -------------------------------------------------------------
+  // Owner-managed staff accounts
+  // -------------------------------------------------------------
+  describe("Owner-managed Staff APIs", () => {
+    it("should allow an owner to create a staff account without returning its password", async () => {
+      const res = await request(app)
+        .post("/api/v1/users/staff")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({
+          name: "E2E Staff A",
+          email: STAFF_EMAIL_A,
+          password: "StaffPassword123!",
+        });
+
+      assert.equal(res.status, 201);
+      assert.equal(res.body.data.role, "staff");
+      assert.equal(res.body.data.email, STAFF_EMAIL_A);
+      assert.equal("password" in res.body.data, false);
+    });
+
+    it("should list only staff belonging to the owner's business", async () => {
+      const [resA, resB] = await Promise.all([
+        request(app)
+          .get("/api/v1/users/staff")
+          .set("Authorization", `Bearer ${tokenA}`),
+        request(app)
+          .get("/api/v1/users/staff")
+          .set("Authorization", `Bearer ${tokenB}`),
+      ]);
+
+      assert.equal(resA.status, 200);
+      assert.equal(resA.body.count, 1);
+      assert.equal(resA.body.data[0].email, STAFF_EMAIL_A);
+      assert.equal("password" in resA.body.data[0], false);
+      assert.equal(resB.status, 200);
+      assert.equal(resB.body.count, 0);
+    });
+
+    it("should allow a created staff account to log in", async () => {
+      const res = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffPassword123!" });
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.user.role, "staff");
+      assert.equal(res.body.data.user.businessName, "E2E Store A");
+      staffTokenA = res.body.data.accessToken;
+      assert.ok(staffTokenA);
+    });
+
+    it("should forbid staff from listing or creating staff accounts", async () => {
+      const [listRes, createRes, removeRes] = await Promise.all([
+        request(app)
+          .get("/api/v1/users/staff")
+          .set("Authorization", `Bearer ${staffTokenA}`),
+        request(app)
+          .post("/api/v1/users/staff")
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({
+            name: "Denied Staff",
+            email: STAFF_EMAIL_DENIED,
+            password: "StaffPassword123!",
+          }),
+        request(app)
+          .delete(`/api/v1/users/staff/${new mongoose.Types.ObjectId()}`)
+          .set("Authorization", `Bearer ${staffTokenA}`),
+      ]);
+
+      assert.equal(listRes.status, 403);
+      assert.equal(createRes.status, 403);
+      assert.equal(removeRes.status, 403);
+      assert.equal(await User.exists({ email: STAFF_EMAIL_DENIED }), null);
+    });
+
+    it("should reject invalid staff account data", async () => {
+      const res = await request(app)
+        .post("/api/v1/users/staff")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ name: "", email: "invalid", password: "short" });
+
+      assert.equal(res.status, 400);
     });
   });
 
@@ -231,6 +334,26 @@ describe("E2E HTTP Route Suite", () => {
 
       assert.equal(res.status, 200);
       assert.equal(res.body.data.description, "Updated description for grains");
+    });
+
+    it("should forbid staff from creating, updating, or deleting categories", async () => {
+      const [createRes, updateRes, deleteRes] = await Promise.all([
+        request(app)
+          .post("/api/v1/categories")
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({ name: "Staff Category" }),
+        request(app)
+          .patch(`/api/v1/categories/${createdCategoryId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({ description: "Staff cannot change this" }),
+        request(app)
+          .delete(`/api/v1/categories/${createdCategoryId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`),
+      ]);
+
+      assert.equal(createRes.status, 403);
+      assert.equal(updateRes.status, 403);
+      assert.equal(deleteRes.status, 403);
     });
 
     it("Tenant Isolation: User B cannot access User A's category", async () => {
@@ -288,6 +411,26 @@ describe("E2E HTTP Route Suite", () => {
 
       assert.equal(res.status, 200);
       assert.equal(res.body.data.address, "Updated Market, Mumbai");
+    });
+
+    it("should forbid staff from creating, updating, or deleting suppliers", async () => {
+      const [createRes, updateRes, deleteRes] = await Promise.all([
+        request(app)
+          .post("/api/v1/suppliers")
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({ name: "Staff Supplier", phone: "9444444444" }),
+        request(app)
+          .patch(`/api/v1/suppliers/${createdSupplierId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({ address: "Staff cannot change this" }),
+        request(app)
+          .delete(`/api/v1/suppliers/${createdSupplierId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`),
+      ]);
+
+      assert.equal(createRes.status, 403);
+      assert.equal(updateRes.status, 403);
+      assert.equal(deleteRes.status, 403);
     });
   });
 
@@ -358,6 +501,32 @@ describe("E2E HTTP Route Suite", () => {
 
       assert.equal(res.status, 200);
       assert.equal(res.body.data.reorderLevel, 25);
+    });
+
+    it("should forbid staff from creating, updating, or deleting products", async () => {
+      const [createRes, updateRes, deleteRes] = await Promise.all([
+        request(app)
+          .post("/api/v1/products")
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({
+            name: "Staff Product",
+            sku: "E2E-STAFF-DENIED",
+            categoryId: createdCategoryId,
+            unit: "kg",
+          }),
+        request(app)
+          .patch(`/api/v1/products/${createdProductId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`)
+          .send({ reorderLevel: 999 }),
+        request(app)
+          .delete(`/api/v1/products/${createdProductId}`)
+          .set("Authorization", `Bearer ${staffTokenA}`),
+      ]);
+
+      assert.equal(createRes.status, 403);
+      assert.equal(updateRes.status, 403);
+      assert.equal(deleteRes.status, 403);
+      assert.equal(await Product.exists({ sku: "E2E-STAFF-DENIED" }), null);
     });
   });
 
@@ -598,6 +767,203 @@ describe("E2E HTTP Route Suite", () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.count, 1);
       assert.equal(res.body.data[0].type, "stock_in");
+    });
+  });
+
+  // -------------------------------------------------------------
+  // 11. Staff Inventory and Account Security APIs
+  // -------------------------------------------------------------
+  describe("11. Staff Inventory and Password APIs", () => {
+    it("should allow staff to read inventory and perform stock-in", async () => {
+      const [productsRes, historyRes] = await Promise.all([
+        request(app)
+          .get("/api/v1/products")
+          .set("Authorization", `Bearer ${staffTokenA}`),
+        request(app)
+          .get("/api/v1/stock/history")
+          .set("Authorization", `Bearer ${staffTokenA}`),
+      ]);
+
+      assert.equal(productsRes.status, 200);
+      assert.equal(historyRes.status, 200);
+
+      const stockInRes = await request(app)
+        .post("/api/v1/stock/in")
+        .set("Authorization", `Bearer ${staffTokenA}`)
+        .send({
+          productId: createdProductId,
+          batchNumber: "E2E-STAFF-BATCH-001",
+          quantity: 2,
+          unitCost: 40,
+          reason: "E2E staff stock receipt",
+        });
+
+      assert.equal(stockInRes.status, 201);
+      const staffUser = await User.findOne({ email: STAFF_EMAIL_A });
+      assert.equal(stockInRes.body.data.movement.type, "stock_in");
+      assert.equal(
+        stockInRes.body.data.movement.performedBy.toString(),
+        staffUser._id.toString(),
+      );
+
+      const stockOutRes = await request(app)
+        .post("/api/v1/stock/out")
+        .set("Authorization", `Bearer ${staffTokenA}`)
+        .send({
+          productId: createdProductId,
+          quantity: 1,
+          reason: "E2E staff stock issue",
+        });
+
+      assert.equal(stockOutRes.status, 200);
+      assert.equal(stockOutRes.body.data.movement.type, "stock_out");
+      assert.equal(
+        stockOutRes.body.data.movement.performedBy.toString(),
+        staffUser._id.toString(),
+      );
+
+      const adjustmentRes = await request(app)
+        .post("/api/v1/stock/adjustment")
+        .set("Authorization", `Bearer ${staffTokenA}`)
+        .send({
+          productId: createdProductId,
+          batchId: stockInRes.body.data.batch._id,
+          quantity: 1,
+          direction: "increase",
+          reason: "E2E staff stock count",
+        });
+
+      assert.equal(adjustmentRes.status, 200);
+      assert.equal(adjustmentRes.body.data.type, "adjustment");
+      assert.equal(
+        adjustmentRes.body.data.performedBy.toString(),
+        staffUser._id.toString(),
+      );
+    });
+
+    it("should reject an incorrect current password and allow staff to change their own password", async () => {
+      const incorrectPasswordRes = await request(app)
+        .patch("/api/v1/users/me/password")
+        .set("Authorization", `Bearer ${staffTokenA}`)
+        .send({ currentPassword: "WrongCurrentPassword!", newPassword: "StaffPassword456!" });
+
+      assert.equal(incorrectPasswordRes.status, 401);
+
+      const changePasswordRes = await request(app)
+        .patch("/api/v1/users/me/password")
+        .set("Authorization", `Bearer ${staffTokenA}`)
+        .send({ currentPassword: "StaffPassword123!", newPassword: "StaffPassword456!" });
+
+      assert.equal(changePasswordRes.status, 200);
+
+      const oldPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffPassword123!" });
+      const newPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffPassword456!" });
+
+      assert.equal(oldPasswordLogin.status, 401);
+      assert.equal(newPasswordLogin.status, 200);
+      staffTokenAfterPasswordChange = newPasswordLogin.body.data.accessToken;
+    });
+
+    it("should allow an owner to change their own password", async () => {
+      const changePasswordRes = await request(app)
+        .patch("/api/v1/users/me/password")
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ currentPassword: "Password123!", newPassword: "OwnerPassword456!" });
+
+      assert.equal(changePasswordRes.status, 200);
+
+      const oldPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: OWNER_EMAIL_A, password: "Password123!" });
+      const newPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: OWNER_EMAIL_A, password: "OwnerPassword456!" });
+
+      assert.equal(oldPasswordLogin.status, 401);
+      assert.equal(newPasswordLogin.status, 200);
+      tokenA = newPasswordLogin.body.data.accessToken;
+      cookieA = newPasswordLogin.headers["set-cookie"].find((cookie) =>
+        cookie.startsWith("refreshToken="),
+      );
+    });
+
+    it("should let an owner deactivate and reactivate staff with safe session handling", async () => {
+      const staffUser = await User.findOne({ email: STAFF_EMAIL_A });
+      const crossBusinessRemoval = await request(app)
+        .delete(`/api/v1/users/staff/${staffUser._id}`)
+        .set("Authorization", `Bearer ${tokenB}`);
+      assert.equal(crossBusinessRemoval.status, 404);
+
+      const res = await request(app)
+        .delete(`/api/v1/users/staff/${staffUser._id}`)
+        .set("Authorization", `Bearer ${tokenA}`);
+
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.email, STAFF_EMAIL_A);
+
+      const deactivatedUser = await User.findById(staffUser._id);
+      assert.equal(deactivatedUser.isActive, false);
+
+      const remainingStaff = await request(app)
+        .get("/api/v1/users/staff")
+        .set("Authorization", `Bearer ${tokenA}`);
+      assert.equal(remainingStaff.body.count, 1);
+      assert.equal(remainingStaff.body.data[0].isActive, false);
+
+      const oldAccessTokenResponse = await request(app)
+        .get("/api/v1/products")
+        .set("Authorization", `Bearer ${staffTokenAfterPasswordChange}`);
+      assert.equal(oldAccessTokenResponse.status, 401);
+
+      const oldPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffPassword456!" });
+      assert.equal(oldPasswordLogin.status, 401);
+
+      const activeSessions = await RefreshToken.countDocuments({
+        userId: staffUser._id,
+        revokedAt: null,
+      });
+      assert.equal(activeSessions, 0);
+
+      const crossBusinessReactivation = await request(app)
+        .patch(`/api/v1/users/staff/${staffUser._id}/reactivate`)
+        .set("Authorization", `Bearer ${tokenB}`)
+        .send({ temporaryPassword: "NotOwner789!" });
+      assert.equal(crossBusinessReactivation.status, 404);
+
+      const samePasswordReactivation = await request(app)
+        .patch(`/api/v1/users/staff/${staffUser._id}/reactivate`)
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ temporaryPassword: "StaffPassword456!" });
+      assert.equal(samePasswordReactivation.status, 400);
+
+      const reactivateRes = await request(app)
+        .patch(`/api/v1/users/staff/${staffUser._id}/reactivate`)
+        .set("Authorization", `Bearer ${tokenA}`)
+        .send({ temporaryPassword: "StaffReactivated789!" });
+
+      assert.equal(reactivateRes.status, 200);
+      assert.equal(reactivateRes.body.data.isActive, true);
+
+      const oldPasswordAfterReactivation = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffPassword456!" });
+      const temporaryPasswordLogin = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email: STAFF_EMAIL_A, password: "StaffReactivated789!" });
+
+      assert.equal(oldPasswordAfterReactivation.status, 401);
+      assert.equal(temporaryPasswordLogin.status, 200);
+
+      const staleTokenAfterReactivation = await request(app)
+        .get("/api/v1/products")
+        .set("Authorization", `Bearer ${staffTokenAfterPasswordChange}`);
+      assert.equal(staleTokenAfterReactivation.status, 401);
     });
   });
 
