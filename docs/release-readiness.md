@@ -8,16 +8,16 @@ This checklist covers the production settings and staging rehearsal for the curr
 
 Set these in the backend runtime's secret/environment configuration:
 
-| Variable | Staging/production value |
-| --- | --- |
-| `NODE_ENV` | `production` |
-| `PORT` | Port assigned by the hosting platform, if required |
-| `MONGODB_URI` | MongoDB URI for the matching staging or production database |
-| `JWT_ACCESS_SECRET` | Unique random value with at least 32 bytes |
-| `JWT_REFRESH_SECRET` | A different unique random value with at least 32 bytes |
-| `JWT_ACCESS_EXPIRES_IN` | `15m` |
-| `JWT_REFRESH_EXPIRES_IN` | `7d` |
-| `CLIENT_URL` | Exact HTTPS frontend origin; comma-separated exact origins are supported |
+| Variable                 | Staging/production value                                                 |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `NODE_ENV`               | `production`                                                             |
+| `PORT`                   | Port assigned by the hosting platform, if required                       |
+| `MONGODB_URI`            | MongoDB URI for the matching staging or production database              |
+| `JWT_ACCESS_SECRET`      | Unique random value with at least 32 bytes                               |
+| `JWT_REFRESH_SECRET`     | A different unique random value with at least 32 bytes                   |
+| `JWT_ACCESS_EXPIRES_IN`  | `15m`                                                                    |
+| `JWT_REFRESH_EXPIRES_IN` | `7d`                                                                     |
+| `CLIENT_URL`             | Exact HTTPS frontend origin; comma-separated exact origins are supported |
 
 The backend refuses to start in production when required variables are missing, JWT keys are too short or identical, or a frontend origin is not HTTPS. `MONGODB_TEST_URI` belongs in CI/test environments and should point to a separate test database.
 
@@ -44,5 +44,3 @@ Use HTTPS for both apps. Prefer frontend and API hosts under the same site (for 
 6. Record the deployed commit, confirm backup/restore access, and document the hosting provider's rollback action before production rollout.
 
 ## Remaining release inputs
-
-The repository does not identify a hosting provider, staging frontend/API URLs, or deployment outbound IP ranges. Those values must be supplied by the selected hosting platform before a staging deployment can be run. Do not use a production database for the rehearsal.
