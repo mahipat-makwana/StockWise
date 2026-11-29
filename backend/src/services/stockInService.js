@@ -18,6 +18,10 @@ async function stockIn(stockData, businessId, performedBy) {
   }
 
   const { productId, supplierId, quantity, unitCost, expiryDate, reason } = stockData;
+  const normalizedSupplierId =
+    supplierId === "" || supplierId === null || supplierId === undefined
+      ? undefined
+      : supplierId;
 
   if (!mongoose.isValidObjectId(productId)) {
     throw createError("Valid product ID is required");
@@ -31,7 +35,7 @@ async function stockIn(stockData, businessId, performedBy) {
   if (typeof reason !== "string" || !reason.trim()) {
     throw createError("Stock-in reason is required");
   }
-  if (supplierId && !mongoose.isValidObjectId(supplierId)) {
+  if (normalizedSupplierId && !mongoose.isValidObjectId(normalizedSupplierId)) {
     throw createError("Invalid supplier ID");
   }
   if (expiryDate && Number.isNaN(new Date(expiryDate).getTime())) {
@@ -67,9 +71,9 @@ async function stockIn(stockData, businessId, performedBy) {
       }
 
       // 2. Verify optional supplier ownership
-      if (stockData.supplierId) {
+      if (normalizedSupplierId) {
         const supplier = await Supplier.findOne({
-          _id: supplierId,
+          _id: normalizedSupplierId,
           businessId,
         }).session(session);
 
@@ -91,7 +95,7 @@ async function stockIn(stockData, businessId, performedBy) {
         [
           {
             productId: product._id,
-            supplierId,
+            supplierId: normalizedSupplierId,
             businessId,
             batchNumber: stockData.batchNumber,
             quantityReceived: stockData.quantity,
