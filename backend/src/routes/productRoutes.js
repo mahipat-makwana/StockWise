@@ -7,11 +7,15 @@ import {
   getOne,
   update,
   remove,
+  lookupByBarcode,
 } from "../controllers/productController.js";
 
 const router = Router();
 
 router.use(protect);
+
+// Must stay above "/:productId" or "barcode" would be read as a product id.
+router.get("/barcode/:barcode", lookupByBarcode);
 
 router.post("/", authorizeRoles("owner"), create);
 router.get("/", getAll);

@@ -19,6 +19,7 @@ function ProductForm() {
   const [form, setForm] = useState({
     name: "",
     sku: "",
+    barcode: "",
     description: "",
     categoryId: "",
     unit: "",
@@ -48,6 +49,7 @@ function ProductForm() {
       setForm({
         name: product.name || "",
         sku: product.sku || "",
+        barcode: product.barcode || "",
         description: product.description || "",
         categoryId: product.categoryId?._id || product.categoryId || "",
         unit: product.unit || "",
@@ -126,6 +128,15 @@ function ProductForm() {
                   value={form.sku}
                   onChange={(e) => update("sku", e.target.value)}
                   required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="barcode">Barcode (optional)</Label>
+                <Input
+                  id="barcode"
+                  placeholder="8901234567890"
+                  value={form.barcode}
+                  onChange={(e) => update("barcode", e.target.value)}
                 />
               </div>
               <div className="space-y-2">

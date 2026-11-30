@@ -5,6 +5,17 @@ import createProduct, {
   deleteProduct,
 } from "../services/productService.js";
 import { refreshBusinessInventoryAlerts } from "../services/inventoryAlertScheduler.js";
+import { lookupBarcode } from "../services/barcodeLookupService.js";
+
+async function lookupByBarcode(req, res, next) {
+  try {
+    const result = await lookupBarcode(req.params.barcode, req.user.businessId);
+
+    return res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    return next(error);
+  }
+}
 
 async function create(req, res, next) {
   try {
@@ -108,4 +119,4 @@ async function remove(req, res, next) {
   }
 }
 
-export { create, getAll, getOne, update, remove };
+export { create, getAll, getOne, update, remove, lookupByBarcode };

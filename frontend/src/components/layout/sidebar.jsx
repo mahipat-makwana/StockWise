@@ -15,6 +15,7 @@ import {
   Store,
   UsersRound,
   KeyRound,
+  ScanBarcode,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { to: "/suppliers", label: "Suppliers", icon: Truck },
   { to: "/batches", label: "Batches", icon: Layers },
   { to: "/stock/in", label: "Stock In", icon: ArrowDownCircle },
+  { to: "/stock/scan", label: "Scan & Receive", icon: ScanBarcode },
   { to: "/stock/out", label: "Stock Out", icon: ArrowUpCircle },
   { to: "/stock/history", label: "Movements", icon: BarChart3 },
   { to: "/alerts", label: "Alerts", icon: Bell },
