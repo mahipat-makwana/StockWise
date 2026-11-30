@@ -17,6 +17,12 @@ const productSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    // Optional EAN/UPC/Code128 value printed on the pack. Left unset (not "")
+    // when a product has no barcode so the partial unique index below ignores it.
+    barcode: {
+      type: String,
+      trim: true,
+    },
     categoryId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
@@ -45,6 +51,10 @@ const productSchema = new mongoose.Schema(
 );
 
 productSchema.index({ businessId: 1, sku: 1 }, { unique: true });
+productSchema.index(
+  { businessId: 1, barcode: 1 },
+  { unique: true, partialFilterExpression: { barcode: { $type: "string" } } },
+);
 
 const Product = mongoose.model("Product", productSchema);
 export default Product;

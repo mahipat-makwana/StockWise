@@ -3,6 +3,7 @@ import Category from "../models/Category.js";
 import Product from "../models/Product.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
+import { normalizeBarcode } from "../utils/barcode.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -25,11 +26,14 @@ async function createProduct(productData, businessId) {
     unit,
     reorderLevel,
     expiryTracking,
+    barcode,
   } = productData || {};
 
   if (!name?.trim() || !sku?.trim() || !unit?.trim() || !categoryId) {
     throw createError("Name, SKU, category and unit are required");
   }
+
+  const normalizedBarcode = normalizeBarcode(barcode);
 
   if (!mongoose.isValidObjectId(categoryId)) {
     throw createError("Invalid category ID");
@@ -66,6 +70,7 @@ async function createProduct(productData, businessId) {
     unit: unit.trim(),
     reorderLevel,
     expiryTracking,
+    barcode: normalizedBarcode,
     businessId,
   });
 }
@@ -96,6 +101,7 @@ async function updateProduct(productId, businessId, updateData) {
     "unit",
     "reorderLevel",
     "expiryTracking",
+    "barcode",
   ];
 
   const updates = {};
@@ -175,9 +181,26 @@ async function updateProduct(productId, businessId, updateData) {
     }
   }
 
+  const updateOperation = {};
+
+  // A blank barcode removes the field so the partial unique index ignores it.
+  if (Object.hasOwn(updates, "barcode")) {
+    const barcode = normalizeBarcode(updates.barcode);
+    if (barcode === undefined) {
+      delete updates.barcode;
+      updateOperation.$unset = { barcode: "" };
+    } else {
+      updates.barcode = barcode;
+    }
+  }
+
+  if (Object.keys(updates).length > 0) {
+    updateOperation.$set = updates;
+  }
+
   return await Product.findOneAndUpdate(
     { _id: productId, businessId },
-    { $set: updates },
+    updateOperation,
     { new: true, runValidators: true },
   ).populate("categoryId", "name");
 }

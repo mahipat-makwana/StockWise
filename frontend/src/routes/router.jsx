@@ -19,6 +19,7 @@ import Categories from "@/pages/categories/Categories.jsx";
 import Suppliers from "@/pages/suppliers/Suppliers.jsx";
 import Batches from "@/pages/batches/Batches.jsx";
 import StockIn from "@/pages/stock/StockIn.jsx";
+import ScanReceive from "@/pages/stock/ScanReceive.jsx";
 import StockOut from "@/pages/stock/StockOut.jsx";
 import StockAdjustment from "@/pages/stock/StockAdjustment.jsx";
 import StockHistory from "@/pages/stock/StockHistory.jsx";
@@ -120,6 +121,7 @@ export const router = createHashRouter([
           { path: "/suppliers", element: <Suppliers /> },
           { path: "/batches", element: <Batches /> },
           { path: "/stock/in", element: <StockIn /> },
+          { path: "/stock/scan", element: <ScanReceive /> },
           { path: "/stock/out", element: <StockOut /> },
           { path: "/stock/adjustment", element: <StockAdjustment /> },
           { path: "/stock/history", element: <StockHistory /> },
