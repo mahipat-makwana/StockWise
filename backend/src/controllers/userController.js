@@ -15,6 +15,7 @@ async function getMe(req, res, next) {
   try {
     const user = await User.findById(req.user.userId)
       .populate("businessId", "name")
+      .populate("warehouseId", "name")
       .lean();
 
     if (!user) {
@@ -40,6 +41,8 @@ async function getMe(req, res, next) {
         name: user.name,
         email: user.email,
         role: user.role,
+        warehouseId: user.warehouseId?._id || user.warehouseId || null,
+        warehouseName: user.warehouseId?.name || null,
       },
     });
   } catch (error) {

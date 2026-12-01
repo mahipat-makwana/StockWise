@@ -7,7 +7,7 @@ import { refreshBusinessInventoryAlerts } from "../services/inventoryAlertSchedu
 async function stockInController(req, res, next) {
   try {
     const result = await stockIn(
-      req.body,
+      { ...req.body, warehouseId: req.user.warehouseId || req.user.activeWarehouseId || req.body.warehouseId, user: req.user, ipAddress: req.ip },
       req.user.businessId,
       req.user.userId,
     );
@@ -26,7 +26,7 @@ async function stockInController(req, res, next) {
 async function stockOutController(req, res, next) {
   try {
     const result = await stockOut(
-      req.body,
+      { ...req.body, warehouseId: req.user.warehouseId || req.user.activeWarehouseId || req.body.warehouseId, user: req.user, ipAddress: req.ip },
       req.user.businessId,
       req.user.userId,
     );
@@ -45,7 +45,7 @@ async function stockOutController(req, res, next) {
 async function stockAdjustmentController(req, res, next) {
   try {
     const movement = await stockAdjustment(
-      req.body,
+      { ...req.body, warehouseId: req.user.warehouseId || req.user.activeWarehouseId || req.body.warehouseId, user: req.user, ipAddress: req.ip },
       req.user.businessId,
       req.user.userId,
     );
@@ -66,6 +66,7 @@ async function getStockHistory(req, res, next) {
     const movements = await getStockMovements(req.user.businessId, {
       productId: req.query.productId,
       type: req.query.type,
+      warehouseId: req.user.warehouseId || req.user.activeWarehouseId || req.query.warehouseId,
     });
 
     return res.status(200).json({

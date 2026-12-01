@@ -5,6 +5,7 @@ async function getAll(req, res, next) {
     const batches = await getAllBatches(req.user.businessId, {
       productId: req.query.productId,
       supplierId: req.query.supplierId,
+      warehouseId: req.user.warehouseId || req.query.warehouseId || req.user.activeWarehouseId,
     });
 
     return res.status(200).json({
@@ -19,7 +20,7 @@ async function getAll(req, res, next) {
 
 async function getOne(req, res, next) {
   try {
-    const batch = await getBatchById(req.params.batchId, req.user.businessId);
+    const batch = await getBatchById(req.params.batchId, req.user.businessId, req.user.warehouseId || req.user.activeWarehouseId);
 
     if (!batch) {
       return res.status(404).json({

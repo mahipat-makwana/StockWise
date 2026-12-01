@@ -10,6 +10,7 @@ async function getDashboard(req, res, next) {
     const dashboard = await getDashboardStats(
       req.user.businessId,
       nearExpiryDays,
+      req.user.warehouseId || req.user.activeWarehouseId || undefined,
     );
 
     return res.status(200).json({

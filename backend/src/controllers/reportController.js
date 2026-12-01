@@ -1,6 +1,7 @@
 import {
   getBatchInventoryReport,
   getExpiryReport,
+  getProductDemandTrend,
   getProductStockReport,
   getStockMovementReport,
   getStockSummary,
@@ -13,7 +14,7 @@ async function getSummary(req, res, next) {
       req.query.nearExpiryDays,
       "nearExpiryDays",
     );
-    const report = await getStockSummary(req.user.businessId, nearExpiryDays);
+    const report = await getStockSummary(req.user.businessId, nearExpiryDays, req.user.warehouseId || req.user.activeWarehouseId || undefined);
 
     return res.status(200).json({ success: true, data: report });
   } catch (error) {
@@ -23,7 +24,7 @@ async function getSummary(req, res, next) {
 
 async function getProducts(req, res, next) {
   try {
-    const products = await getProductStockReport(req.user.businessId);
+    const products = await getProductStockReport(req.user.businessId, req.user.warehouseId || req.user.activeWarehouseId || undefined);
 
     return res.status(200).json({
       success: true,
@@ -37,7 +38,7 @@ async function getProducts(req, res, next) {
 
 async function getBatches(req, res, next) {
   try {
-    const batches = await getBatchInventoryReport(req.user.businessId);
+    const batches = await getBatchInventoryReport(req.user.businessId, req.user.warehouseId || req.user.activeWarehouseId || undefined);
 
     return res.status(200).json({
       success: true,
@@ -55,7 +56,7 @@ async function getExpiry(req, res, next) {
       req.query.nearExpiryDays,
       "nearExpiryDays",
     );
-    const report = await getExpiryReport(req.user.businessId, nearExpiryDays);
+    const report = await getExpiryReport(req.user.businessId, nearExpiryDays, req.user.warehouseId || req.user.activeWarehouseId || undefined);
 
     return res.status(200).json({
       success: true,
@@ -74,6 +75,7 @@ async function getMovements(req, res, next) {
       type: req.query.type,
       startDate: req.query.startDate,
       endDate: req.query.endDate,
+      warehouseId: req.user.warehouseId || req.user.activeWarehouseId || undefined,
     });
 
     return res.status(200).json({
@@ -86,4 +88,20 @@ async function getMovements(req, res, next) {
   }
 }
 
-export { getSummary, getProducts, getBatches, getExpiry, getMovements };
+async function getDemandTrend(req, res, next) {
+  try {
+    const days = parseNonNegativeInteger(req.query.days, "days", 30);
+    const trend = await getProductDemandTrend(
+      req.user.businessId,
+      req.query.productId,
+      days,
+      req.user.warehouseId || req.user.activeWarehouseId || undefined,
+    );
+
+    return res.status(200).json({ success: true, data: trend });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export { getSummary, getProducts, getBatches, getExpiry, getMovements, getDemandTrend };
