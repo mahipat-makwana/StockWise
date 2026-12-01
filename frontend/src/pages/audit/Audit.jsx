@@ -1,0 +1,10 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import api, { getApiErrorMessage } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+export default function Audit() {
+  const { data: rows = [] } = useQuery({ queryKey: ["audit"], queryFn: async () => (await api.get("/audit")).data.data });
+  const verify = useMutation({ mutationFn: async () => (await api.get("/audit/verify")).data.data, onSuccess: result => toast[result.verified ? "success" : "error"](result.verified ? `Verified ${result.checked} audit entries` : `Integrity issue at entry ${result.badSequence}`), onError: e => toast.error(getApiErrorMessage(e)) });
+  return <div className="space-y-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold">Audit log</h1><p className="text-sm text-slate-500">Review recorded inventory and procurement actions.</p></div><div className="flex gap-2"><Button variant="outline" onClick={() => { api.get("/audit/export", { responseType: "blob" }).then(({ data }) => { const url = URL.createObjectURL(data); const link = document.createElement("a"); link.href = url; link.download = "stockwise-audit.csv"; link.click(); URL.revokeObjectURL(url); }).catch(e => toast.error(getApiErrorMessage(e))); }}>Export CSV</Button><Button onClick={() => verify.mutate()} disabled={verify.isPending}>Verify integrity</Button></div></div><Card><CardHeader><CardTitle>Recent actions</CardTitle></CardHeader><CardContent><div className="divide-y">{rows.map(row => <div className="grid gap-2 py-3 text-sm md:grid-cols-4" key={row._id}><span>{new Date(row.created_at).toLocaleString()}</span><span className="font-medium">{row.action}</span><span>{row.actorId?.name || "System"}</span><span>{row.reason || row.entityType}</span></div>)}{!rows.length && <p className="py-4 text-slate-500">No audit events recorded yet.</p>}</div></CardContent></Card></div>;
+}

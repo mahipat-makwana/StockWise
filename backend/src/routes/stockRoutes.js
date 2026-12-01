@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { protect } from "../middleware/authMiddleware.js";
+import { protect, authorizeRoles } from "../middleware/authMiddleware.js";
 import {
   getStockHistory,
   stockAdjustmentController,
@@ -11,9 +11,9 @@ const router = Router();
 
 router.use(protect);
 
-router.post("/in", stockInController);
-router.post("/out", stockOutController);
-router.post("/adjustment", stockAdjustmentController);
+router.post("/in", authorizeRoles("owner", "staff", "manager"), stockInController);
+router.post("/out", authorizeRoles("owner", "staff", "manager"), stockOutController);
+router.post("/adjustment", authorizeRoles("owner", "staff", "manager"), stockAdjustmentController);
 router.get("/history", getStockHistory);
 
 export default router;

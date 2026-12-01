@@ -2,6 +2,7 @@ import Business from "../models/Business.js";
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
+import Warehouse from "../models/Warehouse.js";
 
 async function registerBusiness(business, owner) {
   const badRequest = (message) => Object.assign(new Error(message), { statusCode: 400 });
@@ -92,6 +93,7 @@ async function registerBusiness(business, owner) {
     );
 
     const businessId = createdBusiness[0]._id;
+    const [defaultWarehouse] = await Warehouse.create([{ businessId, code: "MAIN", name: "Main Warehouse" }], { session });
 
     const createdUser = await User.create(
       [
@@ -101,6 +103,7 @@ async function registerBusiness(business, owner) {
           password: hashedPassword,
           businessId: businessId,
           role: "owner",
+          warehouseId: null,
         },
       ],
       { session },
@@ -113,6 +116,7 @@ async function registerBusiness(business, owner) {
       ownerId: createdUser[0]._id,
       ownerName: createdUser[0].name,
       ownerEmail: createdUser[0].email,
+      defaultWarehouseId: defaultWarehouse._id,
     };
   } catch (error) {
     try {

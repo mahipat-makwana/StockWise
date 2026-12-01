@@ -12,9 +12,10 @@ function createError(message, statusCode = 400) {
 }
 
 async function getAlerts(businessId, filters = {}) {
-  const { type, status } = filters;
+  const { type, status, warehouseId } = filters;
 
   const query = { businessId };
+  if (warehouseId) query.warehouseId = warehouseId;
 
   if (type) {
     if (!VALID_TYPES.includes(type)) {
@@ -35,7 +36,7 @@ async function getAlerts(businessId, filters = {}) {
   return Alert.find(query).sort({ created_at: -1 });
 }
 
-async function resolveAlert(alertId, businessId) {
+async function resolveAlert(alertId, businessId, warehouseId) {
   if (!mongoose.isValidObjectId(alertId)) {
     throw createError("Invalid alert ID");
   }
@@ -44,6 +45,7 @@ async function resolveAlert(alertId, businessId) {
     {
       _id: alertId,
       businessId,
+      ...(warehouseId ? { warehouseId } : {}),
       status: "active",
     },
     {

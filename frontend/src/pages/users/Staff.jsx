@@ -10,7 +10,7 @@ import { UserPlus, UsersRound } from "lucide-react";
 
 function Staff() {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", role: "staff", warehouseId: "" });
   const [confirmingStaffId, setConfirmingStaffId] = useState(null);
   const [reactivatingStaffId, setReactivatingStaffId] = useState(null);
   const [staffFilter, setStaffFilter] = useState("active");
@@ -25,12 +25,13 @@ function Staff() {
       return response.data.data;
     },
   });
+  const { data: warehouses = [] } = useQuery({ queryKey: ["warehouses"], queryFn: async () => (await api.get("/warehouses")).data.data });
 
   const createMutation = useMutation({
     mutationFn: (payload) => api.post("/users/staff", payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
-      setForm({ name: "", email: "", password: "" });
+      setForm({ name: "", email: "", password: "", role: "staff", warehouseId: "" });
       toast.success("Staff account created");
     },
     onError: (requestError) => toast.error(getApiErrorMessage(requestError)),
@@ -108,6 +109,18 @@ function Staff() {
               <Label htmlFor="staffPassword">Initial password</Label>
               <Input id="staffPassword" type="password" minLength={8} value={form.password} onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))} autoComplete="new-password" required />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="staffRole">Role</Label>
+              <select id="staffRole" className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.role} onChange={(event) => setForm((prev) => ({ ...prev, role: event.target.value, warehouseId: ["staff", "manager"].includes(event.target.value) ? prev.warehouseId : "" }))}>
+                <option value="staff">Staff</option><option value="manager">Manager</option><option value="auditor">Auditor</option>
+              </select>
+            </div>
+            {["staff", "manager"].includes(form.role) && <div className="space-y-2">
+              <Label htmlFor="staffWarehouse">Assigned warehouse</Label>
+              <select id="staffWarehouse" required className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm" value={form.warehouseId} onChange={(event) => setForm((prev) => ({ ...prev, warehouseId: event.target.value }))}>
+                <option value="">Select one warehouse</option>{warehouses.map((warehouse) => <option key={warehouse._id} value={warehouse._id}>{warehouse.name} ({warehouse.code})</option>)}
+              </select>
+            </div>}
             <div className="sm:col-span-3">
               <Button type="submit" disabled={createMutation.isPending}>
                 <UserPlus className="h-4 w-4" />
@@ -167,7 +180,7 @@ function Staff() {
                   <li key={staffId} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="font-medium text-slate-900">{member.name}</p>
-                      <p className="text-sm text-slate-500">{member.email}</p>
+                      <p className="text-sm text-slate-500">{member.email}{member.warehouseId?.name ? ` · ${member.warehouseId.name}` : ""}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize text-slate-600">{member.role}</span>

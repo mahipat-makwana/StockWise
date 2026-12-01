@@ -13,6 +13,7 @@ const stockMovementSchema = new mongoose.Schema(
       ref: "Product",
       required: true,
     },
+    warehouseId: { type: mongoose.Schema.Types.ObjectId, ref: "Warehouse", required: true },
 
     performedBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -69,6 +70,13 @@ const stockMovementSchema = new mongoose.Schema(
     },
   },
 );
+
+stockMovementSchema.index({
+  businessId: 1,
+  productId: 1,
+  type: 1,
+  created_at: -1,
+});
 
 // Create StockMovement model
 const StockMovement = mongoose.model("StockMovement", stockMovementSchema);

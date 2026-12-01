@@ -1,45 +1,59 @@
-# StockWise
+# StockWise Next
 
-**Smart Inventory & Expiry Management System**
+An isolated MERN implementation of the approved multi-warehouse StockWise scope. The original StockWise app and the PHP reference remain separate and untouched.
 
-StockWise is a MERN-based inventory management application designed to help small and medium-sized businesses manage products, monitor stock levels, track expiry dates and make better inventory decisions.
+## Features in this build
 
-## Project Objectives
+- Business-scoped warehouses; owner, staff, manager, and auditor roles. Each manager has exactly one assigned warehouse, selected by the owner when creating that account.
+- Warehouse-scoped batch inventory, FEFO stock issue, stock movements, purchase receiving, transfers, and reorder reporting.
+- Purchase order draft, submit, approve, partial receipt, complete receipt, and cancel states.
+- Supplier ledger payments, order ratings, and a hash-chained audit log with verification and CSV export.
+- Migrator for existing StockWise MongoDB collections, retaining document IDs and assigning existing stock to a default Main Warehouse.
 
-- Digitize product and inventory records.
-- Monitor stock quantities and low-stock products.
-- Track product batches and expiry dates.
-- Maintain stock-in, stock-out and adjustment history.
-- Generate inventory and expiry reports.
+## Setup
 
-## Planned Technology Stack
+Use Node.js compatible with the project dependencies and MongoDB configured as a replica set. MongoDB transactions are used so stock, PO, movement, ledger, and audit writes commit or roll back together.
 
-- **Frontend:** React.js, Vite
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB, Mongoose
-- **Version Control:** Git and GitHub
+1. Start local MongoDB with replica set name `rs0` and initialize it once with `rs.initiate()` in `mongosh`.
+2. Copy `backend/.env.example` to `backend/.env` and set unique JWT secrets. The example database is `stockwise_next`.
+3. Install dependencies in `backend/` and `frontend/` with `npm install`.
+4. Start the API (`npm run dev` in `backend/`) and Vite (`npm run dev` in `frontend/`).
 
-## Development Approach
+## Migrate current StockWise data
 
-StockWise will initially be developed as a complete MERN full-stack application.
+Migration is a one-time copy into a fresh target database. It does not modify the source database. Stop writes to the old app during the copy to get a consistent snapshot, take a normal database backup first, then set:
 
-Python and AI-powered features are planned as a future enhancement after the core application is completed and tested.
+- `MONGODB_SOURCE_URI`: URI for the existing StockWise database.
+- `MONGODB_URI`: URI for the new, empty `stockwise_next` database.
 
-## Environment Setup
+Run from `backend/` with `npm run migrate:data`. The script preserves IDs and existing collections, creates one `MAIN` warehouse per business, assigns imported batches and stock movements to it, and builds a verifiable legacy audit baseline. Refresh-token sessions are intentionally not copied; users sign in again in the new app. If an import is interrupted, rerun with `MIGRATION_RESUME=true` before anyone writes to the target; do not use resume mode against a database that has begun serving the new app. Review imported document counts and sign in to the new app before switching users over. Keep the old database and app available as rollback until acceptance.
 
-The example files are demo templates only. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then set values for the environment you are running. Keep real database credentials and JWT secrets in the ignored `.env` files or your deployment provider's secret store; never place them in `VITE_*` variables.
+## Demo data
 
-The backend needs `MONGODB_URI`, distinct `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values, both JWT expiry settings, and `CLIENT_URL`. `CLIENT_URL` is the exact frontend origin and may contain a comma-separated allowlist. Tests use `MONGODB_TEST_URI`, which must point to a separate test database.
+For local development, set `NODE_ENV=development` and point `backend/.env` at a development MongoDB replica set, then run `npm run seed:demo` from `backend/`. The script creates an isolated **StockWise Demo Distribution** business with Ahmedabad and Gandhinagar warehouses, one owner, two warehouse managers, an auditor, sample products and categories, near-expiry/expired batches, reorder alerts, purchase orders in several states, a transfer, supplier ledger entries/ratings, and audit history. It is transactional, refuses to run in production, and safely exits without changing data when its seed marker is already present.
 
-Run the backend from `backend/` with `npm run dev`, and the frontend from `frontend/` with `npm run dev`. The local frontend origin is `http://localhost:5173` and the local API base is `http://localhost:5000/api/v1`. Production configuration and the staging rehearsal checklist are in [`docs/release-readiness.md`](docs/release-readiness.md).
+Demo logins:
 
-## Project Status
+| Role | Email | Password |
+| --- | --- | --- |
+| Owner | `admin@demo.com` | `admin123` |
+| Ahmedabad manager | `manager1@demo.com` | `manager123` |
+| Gandhinagar manager | `manager2@demo.com` | `manager123` |
+| Auditor | `auditor@demo.com` | `auditor123` |
 
-Currently in development.
+Use these accounts only with the local demo database. Do not point the seed command at production.
 
-## Future Enhancements
+## Role rules
 
-- AI-powered inventory insights
-- Demand trend analysis
-- Intelligent replenishment suggestions
-- Invoice data extraction
+| Role | Access |
+| --- | --- |
+| Owner | All warehouses; administer warehouses and users; create, approve, receive, and cancel purchase orders; manage supplier payments. |
+| Manager | One assigned warehouse; receive/issue/adjust stock, submit and receive orders for that warehouse, and initiate transfers out of it. |
+| Staff | Inventory operations and purchase order drafting/submission. |
+| Auditor | Read-only operational/report access plus audit log, verification, and CSV export. |
+
+Every server route enforces role and business/warehouse scope. Client-side route hiding is for navigation only and is not the security boundary.
+
+## Project notes
+
+The transformation plan and approved decisions are in [`TRANSFORMATION_PLAN.md`](TRANSFORMATION_PLAN.md). API routes use the existing `/api/v1` prefix. Production hosting settings and the existing StockWise release guidance are under `docs/`.

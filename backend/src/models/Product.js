@@ -36,6 +36,9 @@ const productSchema = new mongoose.Schema(
       min: 0,
       default: 0,
     },
+    reorderQuantity: { type: Number, min: 0, default: 0 },
+    unitCost: { type: Number, min: 0, default: 0 },
+    preferredSupplierId: { type: mongoose.Schema.Types.ObjectId, ref: "Supplier", default: null },
     expiryTracking: {
       type: Boolean,
       default: false,

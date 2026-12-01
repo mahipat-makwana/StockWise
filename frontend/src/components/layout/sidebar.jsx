@@ -15,6 +15,10 @@ import {
   Store,
   UsersRound,
   KeyRound,
+  ClipboardList,
+  ArrowLeftRight,
+  Warehouse,
+  ClipboardCheck,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -22,9 +26,14 @@ const NAV_ITEMS = [
   { to: "/products", label: "Products", icon: Package },
   { to: "/categories", label: "Categories", icon: Layers },
   { to: "/suppliers", label: "Suppliers", icon: Truck },
+  { to: "/purchase-orders", label: "Purchase orders", icon: ClipboardList },
+  { to: "/transfers", label: "Transfers", icon: ArrowLeftRight, roles: ["owner", "manager"] },
+  { to: "/reorder", label: "Reorder report", icon: BarChart3 },
+  { to: "/audit", label: "Audit log", icon: ClipboardCheck, roles: ["owner", "auditor"] },
+  { to: "/warehouses", label: "Warehouses", icon: Warehouse, ownerOnly: true },
   { to: "/batches", label: "Batches", icon: Layers },
-  { to: "/stock/in", label: "Stock In", icon: ArrowDownCircle },
-  { to: "/stock/out", label: "Stock Out", icon: ArrowUpCircle },
+  { to: "/stock/in", label: "Stock In", icon: ArrowDownCircle, roles: ["owner", "staff", "manager"] },
+  { to: "/stock/out", label: "Stock Out", icon: ArrowUpCircle, roles: ["owner", "staff", "manager"] },
   { to: "/stock/history", label: "Movements", icon: BarChart3 },
   { to: "/alerts", label: "Alerts", icon: Bell },
   { to: "/reports", label: "Reports", icon: BarChart3 },
@@ -60,7 +69,7 @@ function Sidebar({ open = false, onClose }) {
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-1">
-          {NAV_ITEMS.filter((item) => !item.ownerOnly || user?.role === "owner").map((item) => {
+          {NAV_ITEMS.filter((item) => (!item.ownerOnly || user?.role === "owner") && (!item.roles || item.roles.includes(user?.role))).map((item) => {
             const Icon = item.icon;
             const isActive =
               location.pathname === item.to ||

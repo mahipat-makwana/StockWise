@@ -17,6 +17,7 @@ import Products from "@/pages/products/Products.jsx";
 import ProductForm from "@/pages/products/ProductForm.jsx";
 import Categories from "@/pages/categories/Categories.jsx";
 import Suppliers from "@/pages/suppliers/Suppliers.jsx";
+import SupplierLedger from "@/pages/suppliers/SupplierLedger.jsx";
 import Batches from "@/pages/batches/Batches.jsx";
 import StockIn from "@/pages/stock/StockIn.jsx";
 import StockOut from "@/pages/stock/StockOut.jsx";
@@ -26,6 +27,11 @@ import Alerts from "@/pages/alerts/Alerts.jsx";
 import Reports from "@/pages/reports/Reports.jsx";
 import Staff from "@/pages/users/Staff.jsx";
 import Password from "@/pages/users/Password.jsx";
+import Warehouses from "@/pages/warehouses/Warehouses.jsx";
+import PurchaseOrders from "@/pages/purchaseOrders/PurchaseOrders.jsx";
+import Transfers from "@/pages/transfers/Transfers.jsx";
+import Reorder from "@/pages/reorder/Reorder.jsx";
+import Audit from "@/pages/audit/Audit.jsx";
 
 /**
  * AuthLayout mounts AuthProvider INSIDE the router tree so hooks like
@@ -67,6 +73,18 @@ function ProtectedRoute() {
 function OwnerRoute() {
   const { user } = useAuth();
   if (user?.role !== "owner") return <Navigate to="/products" replace />;
+  return <Outlet />;
+}
+
+function OperationalRoute() {
+  const { user } = useAuth();
+  if (user?.role === "auditor") return <Navigate to="/reports" replace />;
+  return <Outlet />;
+}
+
+function AuditRoute() {
+  const { user } = useAuth();
+  if (!["owner", "auditor"].includes(user?.role)) return <Navigate to="/dashboard" replace />;
   return <Outlet />;
 }
 
@@ -112,16 +130,24 @@ export const router = createHashRouter([
             element: <OwnerRoute />,
             children: [
               { path: "/staff", element: <Staff /> },
+              { path: "/warehouses", element: <Warehouses /> },
               { path: "/products/new", element: <ProductForm /> },
               { path: "/products/:id/edit", element: <ProductForm /> },
             ],
           },
           { path: "/categories", element: <Categories /> },
           { path: "/suppliers", element: <Suppliers /> },
+          { path: "/suppliers/:supplierId/ledger", element: <SupplierLedger /> },
+          { path: "/purchase-orders", element: <PurchaseOrders /> },
+          { path: "/reorder", element: <Reorder /> },
+          { path: "/transfers", element: <Transfers /> },
+          { element: <AuditRoute />, children: [{ path: "/audit", element: <Audit /> }] },
           { path: "/batches", element: <Batches /> },
-          { path: "/stock/in", element: <StockIn /> },
-          { path: "/stock/out", element: <StockOut /> },
-          { path: "/stock/adjustment", element: <StockAdjustment /> },
+          { element: <OperationalRoute />, children: [
+            { path: "/stock/in", element: <StockIn /> },
+            { path: "/stock/out", element: <StockOut /> },
+            { path: "/stock/adjustment", element: <StockAdjustment /> },
+          ] },
           { path: "/stock/history", element: <StockHistory /> },
           { path: "/alerts", element: <Alerts /> },
           { path: "/reports", element: <Reports /> },

@@ -13,6 +13,7 @@ const alertSchema = new mongoose.Schema(
       ref: "Product",
       required: true,
     },
+    warehouseId: { type: mongoose.Schema.Types.ObjectId, ref: "Warehouse", default: null },
 
     batchId: {
       type: mongoose.Schema.Types.ObjectId,

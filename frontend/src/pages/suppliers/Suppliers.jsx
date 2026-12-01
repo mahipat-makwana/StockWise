@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { Plus, Pencil, Trash2, Truck } from "lucide-react";
 
 function Suppliers() {
@@ -180,8 +181,9 @@ function Suppliers() {
                       </p>
                     </div>
                   </div>
+                  <Link className="px-2 text-xs text-brand-700 hover:underline" to={`/suppliers/${s._id}/ledger`}>Ledger</Link>
                   {isOwner && (
-                    <div className="flex gap-1">
+                    <div className="flex items-center gap-1">
                       <Button
                         variant="ghost"
                         size="icon"

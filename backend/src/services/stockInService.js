@@ -5,6 +5,8 @@ import Supplier from "../models/Supplier.js";
 import User from "../models/User.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
+import { resolveWarehouse } from "./warehouseAccess.js";
+import { appendAudit } from "./auditWriter.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -65,6 +67,7 @@ async function stockIn(stockData, businessId, performedBy) {
       const user = await User.findOne({ _id: performedBy, businessId }).session(
         session,
       );
+      const warehouseId = await resolveWarehouse(businessId, stockData.warehouseId, stockData.user, session);
 
       if (!user) {
         throw createError("User not found or does not belong to this business", 404);
@@ -97,7 +100,8 @@ async function stockIn(stockData, businessId, performedBy) {
             productId: product._id,
             supplierId: normalizedSupplierId,
             businessId,
-            batchNumber: stockData.batchNumber,
+            warehouseId,
+            batchNumber: stockData.batchNumber?.trim() || `BATCH-${new mongoose.Types.ObjectId().toString().slice(-8).toUpperCase()}`,
             quantityReceived: stockData.quantity,
             remainingQty: stockData.quantity,
             unitCost: stockData.unitCost,
@@ -113,6 +117,7 @@ async function stockIn(stockData, businessId, performedBy) {
         [
           {
             businessId,
+            warehouseId,
             productId: product._id,
             performedBy,
             type: "stock_in",
@@ -128,6 +133,7 @@ async function stockIn(stockData, businessId, performedBy) {
         ],
         { session },
       );
+      await appendAudit({ businessId, actorId: performedBy, action: "STOCK_RECEIVED", warehouseId, entityType: "Batch", entityId: batch._id, before: { quantity: 0 }, after: { quantity: stockData.quantity, batchNumber: batch.batchNumber }, reason: reason.trim(), session, ipAddress: stockData.ipAddress });
 
       createdBatch = batch;
       createdMovement = movement;

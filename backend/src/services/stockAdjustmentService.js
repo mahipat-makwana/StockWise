@@ -5,6 +5,8 @@ import User from "../models/User.js";
 import Product from "../models/Product.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
+import { resolveWarehouse } from "./warehouseAccess.js";
+import { appendAudit } from "./auditWriter.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -81,6 +83,7 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
         productId,
         businessId,
       }).session(session);
+      const warehouseId = await resolveWarehouse(businessId, adjustmentData.warehouseId, adjustmentData.user, session);
 
       if (!batch) {
         throw createError(
@@ -88,6 +91,7 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
           404,
         );
       }
+      if (String(batch.warehouseId) !== String(warehouseId)) throw createError("Batch does not belong to the selected warehouse", 403);
 
       // 7. Update batch quantity
       let updateResult;
@@ -98,6 +102,7 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
             _id: batchId,
             productId,
             businessId,
+            warehouseId,
           },
           {
             $inc: {
@@ -113,6 +118,7 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
             _id: batchId,
             productId,
             businessId,
+            warehouseId,
             remainingQty: { $gte: quantity },
           },
           {
@@ -137,6 +143,7 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
         [
           {
             businessId,
+            warehouseId,
             productId,
             performedBy,
             type: "adjustment",
@@ -155,6 +162,8 @@ async function stockAdjustment(adjustmentData, businessId, performedBy) {
       );
 
       createdMovement = movement;
+      const afterQuantity = direction === "increase" ? batch.remainingQty + quantity : batch.remainingQty - quantity;
+      await appendAudit({ businessId, actorId: performedBy, action: "STOCK_ADJUSTED", warehouseId, entityType: "Batch", entityId: batch._id, before: { quantity: batch.remainingQty }, after: { quantity: afterQuantity }, reason: reason.trim(), session, ipAddress: adjustmentData.ipAddress });
     });
 
     return createdMovement;

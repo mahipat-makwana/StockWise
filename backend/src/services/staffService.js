@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import RefreshToken from "../models/RefreshToken.js";
 import User from "../models/User.js";
+import Warehouse from "../models/Warehouse.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -10,14 +11,15 @@ function createError(message, statusCode = 400) {
 }
 
 async function listBusinessStaff(businessId) {
-  return User.find({ businessId, role: "staff" })
-    .select("name email role isActive created_at")
+  return User.find({ businessId, role: { $in: ["staff", "manager", "auditor"] } })
+    .select("name email role isActive warehouseId created_at")
+    .populate("warehouseId", "name code")
     .sort({ name: 1 })
     .lean();
 }
 
 async function createBusinessStaff(businessId, staffData = {}) {
-  const { name, email, password } = staffData;
+  const { name, email, password, role = "staff", warehouseId = null } = staffData;
 
   if (typeof name !== "string" || !name.trim()) {
     throw createError("Staff name is required");
@@ -28,6 +30,12 @@ async function createBusinessStaff(businessId, staffData = {}) {
   if (typeof password !== "string" || password.length < 8) {
     throw createError("Initial password must be at least 8 characters long");
   }
+  if (!["staff", "manager", "auditor"].includes(role)) throw createError("Choose staff, manager, or auditor");
+  if (["staff", "manager"].includes(role)) {
+    if (!mongoose.isValidObjectId(warehouseId)) throw createError("Staff and managers must be assigned exactly one warehouse");
+    const warehouse = await Warehouse.findOne({ _id: warehouseId, businessId, isActive: true });
+    if (!warehouse) throw createError("Select an active warehouse from this business");
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
   const staff = await User.create({
@@ -35,7 +43,8 @@ async function createBusinessStaff(businessId, staffData = {}) {
     email: email.trim().toLowerCase(),
     password: passwordHash,
     businessId,
-    role: "staff",
+    role,
+    warehouseId: ["staff", "manager"].includes(role) ? warehouseId : null,
   });
 
   return {
@@ -56,7 +65,7 @@ async function deactivateBusinessStaff(businessId, staffId) {
   const staff = await User.findOne({
     _id: staffId,
     businessId,
-    role: "staff",
+    role: { $in: ["staff", "manager", "auditor"] },
     isActive: { $ne: false },
   });
 
@@ -91,7 +100,7 @@ async function reactivateBusinessStaff(businessId, staffId, temporaryPassword) {
   const staff = await User.findOne({
     _id: staffId,
     businessId,
-    role: "staff",
+    role: { $in: ["staff", "manager", "auditor"] },
     isActive: false,
   }).select("+password");
 

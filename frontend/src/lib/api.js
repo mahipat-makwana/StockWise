@@ -124,6 +124,8 @@ api.interceptors.request.use(async (config) => {
   }
 
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  const warehouseId = localStorage.getItem("activeWarehouseId");
+  if (warehouseId) config.headers["X-Warehouse-Id"] = warehouseId;
   return config;
 });
 

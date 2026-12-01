@@ -1,6 +1,7 @@
 import Product from "../models/Product.js";
 import Batch from "../models/Batch.js";
 import Alert from "../models/Alert.js";
+import Warehouse from "../models/Warehouse.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -15,10 +16,7 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
 
   const products = await Product.find({ businessId }).lean();
 
-  const batches = await Batch.find({
-    businessId,
-    remainingQty: { $gt: 0 },
-  }).lean();
+  const warehouses = await Warehouse.find({ businessId, isActive: true }).lean();
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -28,8 +26,10 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
 
   const currentAlerts = new Map();
 
-  // Create alerts for each product and its batches.
-  for (const product of products) {
+  // Calculate low-stock and expiry alerts independently for every warehouse.
+  for (const warehouse of warehouses) {
+    const batches = await Batch.find({ businessId, warehouseId: warehouse._id, remainingQty: { $gt: 0 } }).lean();
+    for (const product of products) {
     const productBatches = batches.filter(
       (batch) => batch.productId.toString() === product._id.toString(),
     );
@@ -48,10 +48,11 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
 
     // 1. Low-stock alert
     if (availableQty <= product.reorderLevel) {
-      const alertKey = `low_stock:${product._id}`;
+      const alertKey = `low_stock:${warehouse._id}:${product._id}`;
 
       currentAlerts.set(alertKey, {
         businessId,
+        warehouseId: warehouse._id,
         productId: product._id,
         batchId: null,
         alertKey,
@@ -71,10 +72,11 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
       expiryDate.setHours(0, 0, 0, 0);
 
       if (expiryDate < today) {
-        const alertKey = `expired_stock:${batch._id}`;
+        const alertKey = `expired_stock:${warehouse._id}:${batch._id}`;
 
         currentAlerts.set(alertKey, {
           businessId,
+          warehouseId: warehouse._id,
           productId: product._id,
           batchId: batch._id,
           alertKey,
@@ -83,10 +85,11 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
           status: "active",
         });
       } else if (expiryDate <= nearExpiryLimit) {
-        const alertKey = `near_expiry:${batch._id}`;
+        const alertKey = `near_expiry:${warehouse._id}:${batch._id}`;
 
         currentAlerts.set(alertKey, {
           businessId,
+          warehouseId: warehouse._id,
           productId: product._id,
           batchId: batch._id,
           alertKey,
@@ -96,6 +99,7 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
         });
       }
     }
+  }
   }
 
   // Insert new alerts and refresh alerts that have not been dismissed.
@@ -107,6 +111,7 @@ async function generateInventoryAlerts(businessId, nearExpiryDays = 30) {
     }
 
     existingAlert.productId = alert.productId;
+    existingAlert.warehouseId = alert.warehouseId;
     existingAlert.batchId = alert.batchId;
     existingAlert.type = alert.type;
     existingAlert.message = alert.message;

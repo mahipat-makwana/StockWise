@@ -13,6 +13,8 @@ import stockRoutes from "./routes/stockRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
+import warehouseRoutes from "./routes/warehouseRoutes.js";
+import procurementRoutes from "./routes/procurementRoutes.js";
 import { getClientOrigins } from "./config/serverConfig.js";
 
 const app = express();
@@ -47,6 +49,8 @@ app.use("/api/v1/stock", stockRoutes);
 app.use("/api/v1/alerts", alertRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/reports", reportRoutes);
+app.use("/api/v1/warehouses", warehouseRoutes);
+app.use("/api/v1", procurementRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

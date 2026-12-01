@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Supplier from "../models/Supplier.js";
 import Batch from "../models/Batch.js";
+import { resolveWarehouse } from "./warehouseAccess.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -44,14 +45,17 @@ async function createBatch(batchData, businessId) {
     }
   }
 
+  const warehouseId = await resolveWarehouse(businessId, batchData.warehouseId, null);
   return await Batch.create({
     ...batchData,
     businessId,
+    warehouseId,
   });
 }
 
 async function getAllBatches(businessId, filters = {}) {
   const query = { businessId };
+  if (filters.warehouseId) query.warehouseId = filters.warehouseId;
 
   if (filters.productId) {
     if (!mongoose.isValidObjectId(filters.productId)) {
@@ -75,12 +79,13 @@ async function getAllBatches(businessId, filters = {}) {
     .sort({ receivedAt: -1 });
 }
 
-async function getBatchById(batchId, businessId) {
+async function getBatchById(batchId, businessId, warehouseId) {
   validateId(batchId);
 
   return await Batch.findOne({
     _id: batchId,
     businessId,
+    ...(warehouseId ? { warehouseId } : {}),
   })
     .populate("productId", "name sku unit")
     .populate("supplierId", "name phone");

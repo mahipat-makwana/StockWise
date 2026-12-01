@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
@@ -45,7 +46,7 @@ function getDateRange(startDate, endDate) {
 }
 
 // 1. Stock Summary Report
-async function getStockSummary(businessId, nearExpiryDays = 30) {
+async function getStockSummary(businessId, nearExpiryDays = 30, warehouseId) {
   if (!Number.isInteger(nearExpiryDays) || nearExpiryDays < 0) {
     throw createError("Near-expiry days must be a non-negative integer");
   }
@@ -60,6 +61,7 @@ async function getStockSummary(businessId, nearExpiryDays = 30) {
     Product.countDocuments({ businessId }),
     Batch.find({
       businessId,
+      ...(warehouseId ? { warehouseId } : {}),
       remainingQty: { $gt: 0 },
     }).lean(),
   ]);
@@ -97,11 +99,12 @@ async function getStockSummary(businessId, nearExpiryDays = 30) {
 }
 
 // 2. Product-wise Stock Report
-async function getProductStockReport(businessId) {
+async function getProductStockReport(businessId, warehouseId) {
   const [products, batches] = await Promise.all([
     Product.find({ businessId }).lean(),
     Batch.find({
       businessId,
+      ...(warehouseId ? { warehouseId } : {}),
       remainingQty: { $gt: 0 },
     }).lean(),
   ]);
@@ -138,15 +141,15 @@ async function getProductStockReport(businessId) {
 }
 
 // 3. Batch-wise Inventory Report
-async function getBatchInventoryReport(businessId) {
-  return Batch.find({ businessId })
+async function getBatchInventoryReport(businessId, warehouseId) {
+  return Batch.find({ businessId, ...(warehouseId ? { warehouseId } : {}) })
     .populate("productId", "name sku")
     .populate("supplierId", "name")
     .sort({ receivedAt: -1 });
 }
 
 // 4. Expiry Report
-async function getExpiryReport(businessId, nearExpiryDays = 30) {
+async function getExpiryReport(businessId, nearExpiryDays = 30, warehouseId) {
   if (!Number.isInteger(nearExpiryDays) || nearExpiryDays < 0) {
     throw createError("Near-expiry days must be a non-negative integer");
   }
@@ -159,6 +162,7 @@ async function getExpiryReport(businessId, nearExpiryDays = 30) {
 
   const batches = await Batch.find({
     businessId,
+    ...(warehouseId ? { warehouseId } : {}),
     remainingQty: { $gt: 0 },
     expiryDate: { $exists: true, $ne: null },
   })
@@ -187,9 +191,10 @@ async function getExpiryReport(businessId, nearExpiryDays = 30) {
 
 // 5. Stock Movement History
 async function getStockMovementReport(businessId, filters = {}) {
-  const { type, startDate, endDate } = filters;
+  const { type, startDate, endDate, warehouseId } = filters;
 
   const query = { businessId };
+  if (warehouseId) query.warehouseId = warehouseId;
 
   if (type) {
     const validTypes = ["stock_in", "stock_out", "adjustment"];
@@ -213,10 +218,81 @@ async function getStockMovementReport(businessId, filters = {}) {
     .sort({ created_at: -1 });
 }
 
+async function getProductDemandTrend(businessId, productId, days = 30, warehouseId) {
+  if (!mongoose.isValidObjectId(productId)) {
+    throw createError("A valid product ID is required");
+  }
+  if (![7, 30, 90].includes(days)) {
+    throw createError("Demand trend range must be 7, 30, or 90 days");
+  }
+
+  const product = await Product.findOne({ _id: productId, businessId })
+    .select("name sku unit")
+    .lean();
+
+  if (!product) {
+    throw createError("Product not found", 404);
+  }
+
+  const today = new Date();
+  const endDate = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1),
+  );
+  const startDate = new Date(endDate);
+  startDate.setUTCDate(startDate.getUTCDate() - days);
+
+  const movements = await StockMovement.aggregate([
+    {
+      $match: {
+        businessId: new mongoose.Types.ObjectId(businessId),
+        productId: product._id,
+        ...(warehouseId ? { warehouseId: new mongoose.Types.ObjectId(warehouseId) } : {}),
+        type: "stock_out",
+        created_at: { $gte: startDate, $lt: endDate },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: "%Y-%m-%d",
+            date: "$created_at",
+            timezone: "UTC",
+          },
+        },
+        quantity: { $sum: "$quantity" },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  const quantitiesByDate = new Map(
+    movements.map((movement) => [movement._id, movement.quantity]),
+  );
+  const trend = Array.from({ length: days }, (_, index) => {
+    const date = new Date(startDate);
+    date.setUTCDate(date.getUTCDate() + index);
+    const dateKey = date.toISOString().slice(0, 10);
+    return { date: dateKey, quantity: quantitiesByDate.get(dateKey) || 0 };
+  });
+
+  return {
+    product: {
+      productId: product._id,
+      name: product.name,
+      sku: product.sku,
+      unit: product.unit,
+    },
+    days,
+    data: trend,
+  };
+}
+
 export {
   getStockSummary,
   getProductStockReport,
   getBatchInventoryReport,
   getExpiryReport,
   getStockMovementReport,
+  getProductDemandTrend,
 };

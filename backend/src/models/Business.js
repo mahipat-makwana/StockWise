@@ -28,6 +28,7 @@ const businessSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    demoSeedVersion: { type: Number, default: 0, min: 0 },
   },
   { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } },
 );

@@ -79,6 +79,7 @@ async function loginUser(email, password) {
       name: user.name,
       email: user.email,
       role: user.role,
+      warehouseId: user.warehouseId || null,
       businessName: user.businessId.name,
     },
   };

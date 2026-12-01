@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import Warehouse from "../models/Warehouse.js";
 
 async function protect(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -40,7 +41,7 @@ async function protect(req, res, next) {
     !decoded.userId ||
     !decoded.businessId ||
     !decoded.role ||
-    !["owner", "staff"].includes(decoded.role) ||
+    !["owner", "staff", "manager", "auditor"].includes(decoded.role) ||
     (decoded.tokenVersion !== undefined && !Number.isInteger(decoded.tokenVersion))
   ) {
     return res.status(401).json({
@@ -51,7 +52,7 @@ async function protect(req, res, next) {
 
   try {
     const user = await User.findById(decoded.userId)
-      .select("isActive tokenVersion")
+      .select("isActive tokenVersion warehouseId")
       .lean();
     const tokenVersion = decoded.tokenVersion ?? 0;
     const currentTokenVersion = user?.tokenVersion ?? 0;
@@ -70,7 +71,19 @@ async function protect(req, res, next) {
       userId: decoded.userId,
       businessId: decoded.businessId,
       role: decoded.role,
+      warehouseId: user.warehouseId?.toString() || null,
     };
+    if (req.user.warehouseId && ["staff", "manager"].includes(req.user.role)) {
+      const assignedWarehouse = await Warehouse.findOne({ _id: req.user.warehouseId, businessId: decoded.businessId, isActive: true }).select("_id").lean();
+      if (!assignedWarehouse) return res.status(403).json({ success: false, message: "Assigned warehouse is unavailable" });
+      req.user.activeWarehouseId = assignedWarehouse._id.toString();
+    } else if (req.headers["x-warehouse-id"]) {
+      const selectedWarehouse = await Warehouse.findOne({ _id: req.headers["x-warehouse-id"], businessId: decoded.businessId, isActive: true }).select("_id").lean();
+      if (!selectedWarehouse) return res.status(403).json({ success: false, message: "Selected warehouse is unavailable" });
+      req.user.activeWarehouseId = selectedWarehouse._id.toString();
+    } else {
+      req.user.activeWarehouseId = null;
+    }
 
     return next();
   } catch (error) {

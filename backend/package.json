@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node --test --test-concurrency=1",
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "migrate:data": "node scripts/migrate-stockwise-data.js",
+    "seed:demo": "node scripts/seed-demo-data.js"
   },
   "keywords": [],
   "author": "",

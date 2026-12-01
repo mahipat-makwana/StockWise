@@ -7,7 +7,7 @@ function createError(message, statusCode = 400) {
   return error;
 }
 
-async function allocateStockFEFO({ productId, quantity }, businessId, session) {
+async function allocateStockFEFO({ productId, quantity, warehouseId }, businessId, session) {
   // Validate requested quantity
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw createError("Quantity must be greater than zero", 400);
@@ -30,6 +30,7 @@ async function allocateStockFEFO({ productId, quantity }, businessId, session) {
   const batches = await Batch.find({
     productId,
     businessId,
+    warehouseId,
     remainingQty: { $gt: 0 },
   })
     .session(session)

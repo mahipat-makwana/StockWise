@@ -10,7 +10,7 @@ function createError(message, statusCode = 400) {
   return error;
 }
 
-async function getDashboardStats(businessId, nearExpiryDays = 30) {
+async function getDashboardStats(businessId, nearExpiryDays = 30, warehouseId) {
   if (!Number.isInteger(nearExpiryDays) || nearExpiryDays < 0) {
     throw createError("Near-expiry days must be a non-negative integer");
   }
@@ -37,10 +37,11 @@ async function getDashboardStats(businessId, nearExpiryDays = 30) {
 
     Batch.find({
       businessId,
+      ...(warehouseId ? { warehouseId } : {}),
       remainingQty: { $gt: 0 },
     }).lean(),
 
-    StockMovement.find({ businessId })
+    StockMovement.find({ businessId, ...(warehouseId ? { warehouseId } : {}) })
       .sort({ created_at: -1 })
       .limit(5)
       .populate("productId", "name sku")

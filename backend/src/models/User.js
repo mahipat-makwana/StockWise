@@ -31,12 +31,21 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["owner", "staff"],
+      enum: ["owner", "staff", "manager", "auditor"],
       default: "staff",
     },
     isActive: {
       type: Boolean,
       default: true,
+    },
+    warehouseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Warehouse",
+      default: null,
+      validate: {
+        validator(value) { return this.role !== "manager" || Boolean(value); },
+        message: "Managers must be assigned exactly one warehouse",
+      },
     },
     tokenVersion: {
       type: Number,

@@ -6,6 +6,8 @@ import User from "../models/User.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
 import allocateStockFEFO from "./fefoService.js";
+import { resolveWarehouse } from "./warehouseAccess.js";
+import { appendAudit } from "./auditWriter.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -65,10 +67,11 @@ async function stockOut(stockData, businessId, performedBy) {
       if (!user) {
         throw createError("User not found or does not belong to this business", 404);
       }
+      const warehouseId = await resolveWarehouse(businessId, stockData.warehouseId, stockData.user, session);
 
       // 4. Allocate quantity using FEFO (single source of truth for allocation logic)
       const allocations = await allocateStockFEFO(
-        { productId, quantity },
+        { productId, quantity, warehouseId },
         businessId,
         session,
       );
@@ -79,6 +82,7 @@ async function stockOut(stockData, businessId, performedBy) {
           {
             _id: allocation.batchId,
             businessId,
+            warehouseId,
             productId,
             remainingQty: { $gte: allocation.quantity },
           },
@@ -97,6 +101,7 @@ async function stockOut(stockData, businessId, performedBy) {
         if (!updatedBatch) {
           throw createError("Stock changed during issue; retry the request", 409);
         }
+        await appendAudit({ businessId, actorId: performedBy, action: "STOCK_ISSUED", warehouseId, entityType: "Batch", entityId: updatedBatch._id, before: { quantity: updatedBatch.remainingQty + allocation.quantity }, after: { quantity: updatedBatch.remainingQty }, reason: reason.trim(), session, ipAddress: stockData.ipAddress });
       }
 
       // 6. Create stock movement
@@ -104,6 +109,7 @@ async function stockOut(stockData, businessId, performedBy) {
         [
           {
             businessId,
+            warehouseId,
             productId,
             performedBy,
             type: "stock_out",

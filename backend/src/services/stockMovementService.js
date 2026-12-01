@@ -4,6 +4,7 @@ import User from "../models/User.js";
 import Product from "../models/Product.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
+import { resolveWarehouse } from "./warehouseAccess.js";
 
 async function createStockMovement(movementData, businessId) {
   // Verify Business exists
@@ -49,9 +50,11 @@ async function createStockMovement(movementData, businessId) {
   }
 
   // Create movement after all validations
+  const warehouseId = await resolveWarehouse(businessId, movementData.warehouseId, null);
   const movement = await StockMovement.create({
     ...movementData,
     businessId,
+    warehouseId,
   });
 
   return movement;
@@ -78,6 +81,7 @@ async function getStockMovements(businessId, filters = {}) {
     }
     query.type = filters.type;
   }
+  if (filters.warehouseId) query.warehouseId = filters.warehouseId;
 
   return StockMovement.find(query)
     .populate("productId", "name sku unit")
