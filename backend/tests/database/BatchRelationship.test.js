@@ -5,19 +5,18 @@ import "dotenv/config";
 
 import Business from "../../src/models/Business.js";
 import Product from "../../src/models/Product.js";
-import Supplier from "../../src/models/Supplier.js";
 import Batch from "../../src/models/Batch.js";
+import Warehouse from "../../src/models/Warehouse.js";
 
 import testDatabaseConnection from "../../src/config/testDb.js";
 
 describe("Batch Relationship Tests", () => {
   let business;
   let product;
-  let supplier;
+  let warehouse;
   let batch;
 
   const TEST_PHONE = "9876556789";
-  const SUPPLIER_PHONE = "9876567890";
   const TEST_SKU = "BATCH_REL001";
   const TEST_BATCH_NUMBER = "BATCH-REL-001";
 
@@ -26,19 +25,19 @@ describe("Batch Relationship Tests", () => {
 
     await Business.init();
     await Product.init();
-    await Supplier.init();
+    await Warehouse.init();
     await Batch.init();
 
     await Batch.deleteMany({ batchNumber: TEST_BATCH_NUMBER });
     await Product.deleteMany({ sku: TEST_SKU });
-    await Supplier.deleteMany({ phone: SUPPLIER_PHONE });
+    await Warehouse.deleteMany({ code: "BATCH-REL" });
     await Business.deleteMany({ phone: TEST_PHONE });
   });
 
   after(async () => {
     await Batch.deleteMany({ batchNumber: TEST_BATCH_NUMBER });
     await Product.deleteMany({ sku: TEST_SKU });
-    await Supplier.deleteMany({ phone: SUPPLIER_PHONE });
+    await Warehouse.deleteMany({ code: "BATCH-REL" });
     await Business.deleteMany({ phone: TEST_PHONE });
 
     await mongoose.disconnect();
@@ -69,24 +68,20 @@ describe("Batch Relationship Tests", () => {
     assert.equal(product.businessId.toString(), business._id.toString());
   });
 
-  it("should create a Supplier linked to Business", async () => {
-    supplier = await Supplier.create({
-      name: "Batch Test Supplier",
-      email: "batch-supplier@example.com",
-      phone: SUPPLIER_PHONE,
+  it("should create a warehouse linked to Business", async () => {
+    warehouse = await Warehouse.create({
       businessId: business._id,
+      code: "BATCH-REL",
+      name: "Batch Test Warehouse",
     });
-
-    assert.ok(supplier._id);
-
-    assert.equal(supplier.businessId.toString(), business._id.toString());
+    assert.ok(warehouse._id);
   });
 
-  it("should create a Batch linked to Product, Supplier and Business", async () => {
+  it("should create a Batch linked to Product, Warehouse and Business", async () => {
     batch = await Batch.create({
       productId: product._id,
-      supplierId: supplier._id,
       businessId: business._id,
+      warehouseId: warehouse._id,
       batchNumber: TEST_BATCH_NUMBER,
       quantityReceived: 100,
       remainingQty: 100,
@@ -97,8 +92,6 @@ describe("Batch Relationship Tests", () => {
     assert.ok(batch._id);
 
     assert.equal(batch.productId.toString(), product._id.toString());
-
-    assert.equal(batch.supplierId.toString(), supplier._id.toString());
 
     assert.equal(batch.businessId.toString(), business._id.toString());
   });
@@ -113,16 +106,6 @@ describe("Batch Relationship Tests", () => {
     assert.equal(populatedBatch.productId.name, "Batch Test Rice");
   });
 
-  it("should populate Supplier reference", async () => {
-    const populatedBatch = await Batch.findById(batch._id).populate(
-      "supplierId",
-    );
-
-    assert.ok(populatedBatch.supplierId);
-
-    assert.equal(populatedBatch.supplierId.name, "Batch Test Supplier");
-  });
-
   it("should populate Business reference", async () => {
     const populatedBatch = await Batch.findById(batch._id).populate(
       "businessId",
@@ -133,20 +116,19 @@ describe("Batch Relationship Tests", () => {
     assert.equal(populatedBatch.businessId.name, "Batch Test Store");
   });
 
-  it("should allow Batch without Supplier", async () => {
-    const batchWithoutSupplier = await Batch.create({
+  it("should allow a second batch for the same product", async () => {
+    const additionalBatch = await Batch.create({
       productId: product._id,
       businessId: business._id,
+      warehouseId: warehouse._id,
       batchNumber: "BATCH-REL-OPTIONAL",
       quantityReceived: 50,
       remainingQty: 50,
       unitCost: 40,
     });
 
-    assert.ok(batchWithoutSupplier._id);
+    assert.ok(additionalBatch._id);
 
-    assert.equal(batchWithoutSupplier.supplierId, undefined);
-
-    await Batch.deleteOne({ _id: batchWithoutSupplier._id });
+    await Batch.deleteOne({ _id: additionalBatch._id });
   });
 });

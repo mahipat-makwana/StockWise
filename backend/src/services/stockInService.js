@@ -1,12 +1,12 @@
 import mongoose from "mongoose";
 
 import Product from "../models/Product.js";
-import Supplier from "../models/Supplier.js";
 import User from "../models/User.js";
 import Batch from "../models/Batch.js";
 import StockMovement from "../models/StockMovement.js";
 import { resolveWarehouse } from "./warehouseAccess.js";
 import { appendAudit } from "./auditWriter.js";
+import { parseDateInput } from "../utils/parseDateInput.js";
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -19,11 +19,8 @@ async function stockIn(stockData, businessId, performedBy) {
     throw createError("Stock data is required");
   }
 
-  const { productId, supplierId, quantity, unitCost, expiryDate, reason } = stockData;
-  const normalizedSupplierId =
-    supplierId === "" || supplierId === null || supplierId === undefined
-      ? undefined
-      : supplierId;
+  const { productId, quantity, unitCost, expiryDate, reason } = stockData;
+  const parsedExpiryDate = parseDateInput(expiryDate);
 
   if (!mongoose.isValidObjectId(productId)) {
     throw createError("Valid product ID is required");
@@ -37,11 +34,8 @@ async function stockIn(stockData, businessId, performedBy) {
   if (typeof reason !== "string" || !reason.trim()) {
     throw createError("Stock-in reason is required");
   }
-  if (normalizedSupplierId && !mongoose.isValidObjectId(normalizedSupplierId)) {
-    throw createError("Invalid supplier ID");
-  }
-  if (expiryDate && Number.isNaN(new Date(expiryDate).getTime())) {
-    throw createError("Invalid expiry date");
+  if (expiryDate && !parsedExpiryDate) {
+    throw createError("Expiry date must be a valid date in YYYY-MM-DD or DD/MM/YYYY format");
   }
 
   const session = await mongoose.startSession();
@@ -73,39 +67,23 @@ async function stockIn(stockData, businessId, performedBy) {
         throw createError("User not found or does not belong to this business", 404);
       }
 
-      // 2. Verify optional supplier ownership
-      if (normalizedSupplierId) {
-        const supplier = await Supplier.findOne({
-          _id: normalizedSupplierId,
-          businessId,
-        }).session(session);
-
-        if (!supplier) {
-          throw createError(
-            "Supplier not found or does not belong to this business",
-            404,
-          );
-        }
-      }
-
-      // 3. Validate expiry date when product tracks expiry
+      // 2. Validate expiry date when product tracks expiry
       if (product.expiryTracking && !stockData.expiryDate) {
         throw createError("Expiry date is required for this product");
       }
 
-      // 4. Create batch
+      // 3. Create batch
       const [batch] = await Batch.create(
         [
           {
             productId: product._id,
-            supplierId: normalizedSupplierId,
             businessId,
             warehouseId,
             batchNumber: stockData.batchNumber?.trim() || `BATCH-${new mongoose.Types.ObjectId().toString().slice(-8).toUpperCase()}`,
             quantityReceived: stockData.quantity,
             remainingQty: stockData.quantity,
             unitCost: stockData.unitCost,
-            expiryDate: stockData.expiryDate,
+            expiryDate: parsedExpiryDate,
             receivedAt: new Date(),
           },
         ],

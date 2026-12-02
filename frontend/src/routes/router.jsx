@@ -15,9 +15,6 @@ import Register from "@/pages/auth/Register.jsx";
 import Dashboard from "@/pages/Dashboard.jsx";
 import Products from "@/pages/products/Products.jsx";
 import ProductForm from "@/pages/products/ProductForm.jsx";
-import Categories from "@/pages/categories/Categories.jsx";
-import Suppliers from "@/pages/suppliers/Suppliers.jsx";
-import SupplierLedger from "@/pages/suppliers/SupplierLedger.jsx";
 import Batches from "@/pages/batches/Batches.jsx";
 import StockIn from "@/pages/stock/StockIn.jsx";
 import StockOut from "@/pages/stock/StockOut.jsx";
@@ -30,7 +27,6 @@ import Password from "@/pages/users/Password.jsx";
 import Warehouses from "@/pages/warehouses/Warehouses.jsx";
 import PurchaseOrders from "@/pages/purchaseOrders/PurchaseOrders.jsx";
 import Transfers from "@/pages/transfers/Transfers.jsx";
-import Reorder from "@/pages/reorder/Reorder.jsx";
 import Audit from "@/pages/audit/Audit.jsx";
 
 /**
@@ -135,11 +131,9 @@ export const router = createHashRouter([
               { path: "/products/:id/edit", element: <ProductForm /> },
             ],
           },
-          { path: "/categories", element: <Categories /> },
-          { path: "/suppliers", element: <Suppliers /> },
-          { path: "/suppliers/:supplierId/ledger", element: <SupplierLedger /> },
+          { path: "/categories", element: <Navigate to="/products" replace /> },
           { path: "/purchase-orders", element: <PurchaseOrders /> },
-          { path: "/reorder", element: <Reorder /> },
+          { path: "/reorder", element: <Navigate to="/alerts" replace /> },
           { path: "/transfers", element: <Transfers /> },
           { element: <AuditRoute />, children: [{ path: "/audit", element: <Audit /> }] },
           { path: "/batches", element: <Batches /> },

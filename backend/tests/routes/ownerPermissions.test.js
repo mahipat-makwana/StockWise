@@ -87,20 +87,6 @@ test("staff cannot create, update, or delete categories", async () => {
   );
 });
 
-test("staff cannot create, update, or delete suppliers", async () => {
-  const supplierId = "555555555555555555555555";
-  const [createResponse, updateResponse, deleteResponse] = await Promise.all([
-    request(app).post("/api/v1/suppliers").set(auth).send({}),
-    request(app).patch(`/api/v1/suppliers/${supplierId}`).set(auth).send({}),
-    request(app).delete(`/api/v1/suppliers/${supplierId}`).set(auth),
-  ]);
-
-  assert.deepEqual(
-    [createResponse.status, updateResponse.status, deleteResponse.status],
-    [403, 403, 403],
-  );
-});
-
 test("inactive staff cannot use an existing access token", async () => {
   sessionUser = { isActive: false };
   const response = await request(app).get("/api/v1/products").set(auth);

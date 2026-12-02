@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
-import Supplier from "../models/Supplier.js";
 import Batch from "../models/Batch.js";
 import { resolveWarehouse } from "./warehouseAccess.js";
 
@@ -31,20 +30,6 @@ async function createBatch(batchData, businessId) {
     );
   }
 
-  if (batchData.supplierId) {
-    const supplier = await Supplier.findOne({
-      _id: batchData.supplierId,
-      businessId,
-    });
-
-    if (!supplier) {
-      throw createError(
-        "Supplier not found or does not belong to this business",
-        404,
-      );
-    }
-  }
-
   const warehouseId = await resolveWarehouse(businessId, batchData.warehouseId, null);
   return await Batch.create({
     ...batchData,
@@ -65,17 +50,8 @@ async function getAllBatches(businessId, filters = {}) {
     query.productId = filters.productId;
   }
 
-  if (filters.supplierId) {
-    if (!mongoose.isValidObjectId(filters.supplierId)) {
-      throw createError("Invalid supplier ID");
-    }
-
-    query.supplierId = filters.supplierId;
-  }
-
   return await Batch.find(query)
     .populate("productId", "name sku unit")
-    .populate("supplierId", "name phone")
     .sort({ receivedAt: -1 });
 }
 
@@ -87,8 +63,7 @@ async function getBatchById(batchId, businessId, warehouseId) {
     businessId,
     ...(warehouseId ? { warehouseId } : {}),
   })
-    .populate("productId", "name sku unit")
-    .populate("supplierId", "name phone");
+    .populate("productId", "name sku unit");
 }
 
 export { getAllBatches, getBatchById };

@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "migrate:data": "node scripts/migrate-stockwise-data.js",
-    "seed:demo": "node scripts/seed-demo-data.js"
+    "seed:demo": "node scripts/seed-demo-data.js",
+    "remove:supplier-data": "node scripts/remove-supplier-data.js"
   },
   "keywords": [],
   "author": "",

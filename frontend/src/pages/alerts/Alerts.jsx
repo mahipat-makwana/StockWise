@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext.jsx";
 import api, { getApiErrorMessage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +25,7 @@ const ALERT_STATUSES = [
 ];
 
 function Alerts() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState({ type: "", status: "active" });
 
@@ -37,6 +40,12 @@ function Alerts() {
     },
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
+  });
+
+  const { data: reorderItems = [], isLoading: isLoadingReorder, error: reorderError } = useQuery({
+    queryKey: ["reorder"],
+    queryFn: async () => (await api.get("/reorder")).data.data,
+    refetchInterval: 60_000,
   });
 
   const generateMutation = useMutation({
@@ -65,12 +74,12 @@ function Alerts() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Alerts</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Alerts &amp; Replenishment</h1>
           <p className="text-sm text-slate-500">
-            Low stock, near-expiry and expired inventory alerts.
+            Review stock and expiry alerts, then create purchase orders for items to restock.
           </p>
         </div>
-        <div className="flex gap-2">
+        {user?.role === "owner" && <div className="flex gap-2">
           <Button
             variant="outline"
             onClick={() => generateMutation.mutate()}
@@ -81,8 +90,43 @@ function Alerts() {
             />
             Generate
           </Button>
-        </div>
+        </div>}
       </div>
+
+      <Card>
+        <CardContent className="p-4 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Restock suggestions</h2>
+              <p className="text-sm text-slate-500">Products at or below their reorder threshold for this warehouse.</p>
+            </div>
+            <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-600">{reorderItems.length} to review</span>
+          </div>
+          {isLoadingReorder ? (
+            <p className="py-6 text-sm text-slate-500">Loading restock suggestions…</p>
+          ) : reorderError ? (
+            <p className="py-6 text-sm text-red-600">{getApiErrorMessage(reorderError)}</p>
+          ) : reorderItems.length === 0 ? (
+            <p className="py-6 text-sm text-slate-500">All products are above their reorder level.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left text-sm">
+                <thead><tr className="border-b border-slate-200 text-slate-500"><th className="py-2">Product</th><th>SKU</th><th>On hand</th><th>Reorder level</th><th>Suggested order</th><th></th></tr></thead>
+                <tbody>{reorderItems.map((row) => (
+                  <tr key={row.product._id} className="border-b border-slate-100 last:border-0">
+                    <td className="py-3 font-medium text-slate-900">{row.product.name}</td>
+                    <td>{row.product.sku}</td>
+                    <td>{row.onHand}</td>
+                    <td>{row.product.reorderLevel}</td>
+                    <td className="font-semibold">{row.suggestedQty}</td>
+                    <td>{["owner", "manager", "staff"].includes(user?.role) ? <Link className="whitespace-nowrap font-medium text-brand-700 hover:underline" to={`/purchase-orders?productId=${row.product._id}&quantity=${row.suggestedQty}`}>Create PO</Link> : <span className="text-slate-500">Restock needed</span>}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardContent className="p-4">

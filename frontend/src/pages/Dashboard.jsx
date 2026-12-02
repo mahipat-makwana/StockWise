@@ -2,13 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext.jsx";
 import api, { getApiErrorMessage } from "@/lib/api";
 import StatCard from "@/components/layout/statCard";
+import DashboardCharts from "@/components/layout/DashboardCharts.jsx";
+import { formatCurrency } from "@/lib/utils";
 import {
   Package,
   Layers,
-  Truck,
   AlertTriangle,
   TrendingUp,
   Clock,
+  Wallet,
 } from "lucide-react";
 
 function Dashboard() {
@@ -42,15 +44,21 @@ function Dashboard() {
   const summary = data?.summary || {};
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
-        <p className="text-sm text-slate-500">
-          Welcome back, {user?.name || "User"}. Here's your business overview.
-        </p>
+    <div className="space-y-7">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600">Overview</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Welcome back, {user?.name || "User"}. Here's your business overview.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs capitalize text-slate-500">
+          {user?.role || "staff"} workspace
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Products"
           value={summary.totalProducts ?? 0}
@@ -64,15 +72,16 @@ function Dashboard() {
           tone="info"
         />
         <StatCard
-          title="Suppliers"
-          value={summary.totalSuppliers ?? 0}
-          icon={Truck}
-          tone="warning"
-        />
-        <StatCard
           title="Available Stock"
           value={summary.totalAvailableStock ?? 0}
           icon={TrendingUp}
+          tone="success"
+        />
+        <StatCard
+          title="Stock Value"
+          value={formatCurrency(summary.totalStockValue ?? 0)}
+          hint="At recorded batch cost"
+          icon={Wallet}
           tone="success"
         />
       </div>
@@ -98,14 +107,21 @@ function Dashboard() {
         />
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Recent Activity</h2>
-        <p className="text-sm text-slate-500">Latest stock movements</p>
+      <DashboardCharts charts={data?.charts} isOwner={user?.role === "owner"} />
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-black/10 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">Recent Activity</h2>
+            <p className="text-sm text-slate-500">Latest stock movements</p>
+          </div>
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-600">Live inventory</span>
+        </div>
         <div className="mt-4 space-y-3">
           {(data?.recentMovements || []).map((m) => (
             <div
               key={m._id}
-              className="flex items-center justify-between rounded-md border border-slate-100 px-3 py-2 text-sm"
+              className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-900 px-4 py-3 text-sm"
             >
               <div>
                 <p className="font-medium text-slate-900">

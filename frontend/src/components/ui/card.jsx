@@ -4,7 +4,7 @@ function Card({ className, ...props }) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-slate-200 bg-white text-slate-900 shadow-sm",
+        "rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl shadow-black/10",
         className,
       )}
       {...props}

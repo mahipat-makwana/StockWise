@@ -7,12 +7,12 @@ An isolated MERN implementation of the approved multi-warehouse StockWise scope.
 - Business-scoped warehouses; owner, staff, manager, and auditor roles. Each manager has exactly one assigned warehouse, selected by the owner when creating that account.
 - Warehouse-scoped batch inventory, FEFO stock issue, stock movements, purchase receiving, transfers, and reorder reporting.
 - Purchase order draft, submit, approve, partial receipt, complete receipt, and cancel states.
-- Supplier ledger payments, order ratings, and a hash-chained audit log with verification and CSV export.
+- A hash-chained audit log with verification and CSV export.
 - Migrator for existing StockWise MongoDB collections, retaining document IDs and assigning existing stock to a default Main Warehouse.
 
 ## Setup
 
-Use Node.js compatible with the project dependencies and MongoDB configured as a replica set. MongoDB transactions are used so stock, PO, movement, ledger, and audit writes commit or roll back together.
+Use Node.js compatible with the project dependencies and MongoDB configured as a replica set. MongoDB transactions are used so stock, purchase order, movement, and audit writes commit or roll back together.
 
 1. Start local MongoDB with replica set name `rs0` and initialize it once with `rs.initiate()` in `mongosh`.
 2. Copy `backend/.env.example` to `backend/.env` and set unique JWT secrets. The example database is `stockwise_next`.
@@ -30,7 +30,7 @@ Run from `backend/` with `npm run migrate:data`. The script preserves IDs and ex
 
 ## Demo data
 
-For local development, set `NODE_ENV=development` and point `backend/.env` at a development MongoDB replica set, then run `npm run seed:demo` from `backend/`. The script creates an isolated **StockWise Demo Distribution** business with Ahmedabad and Gandhinagar warehouses, one owner, two warehouse managers, an auditor, sample products and categories, near-expiry/expired batches, reorder alerts, purchase orders in several states, a transfer, supplier ledger entries/ratings, and audit history. It is transactional, refuses to run in production, and safely exits without changing data when its seed marker is already present.
+For local development, set `NODE_ENV=development` and point `backend/.env` at a development MongoDB replica set, then run `npm run seed:demo` from `backend/`. The script creates an isolated **StockWise Demo Distribution** business with Ahmedabad and Gandhinagar warehouses, one owner, two warehouse managers, an auditor, sample products and categories, near-expiry/expired batches, reorder alerts, purchase orders in several states, a transfer, and audit history. It is transactional, refuses to run in production, and safely exits without changing data when its seed marker is already present.
 
 Demo logins:
 
@@ -43,11 +43,15 @@ Demo logins:
 
 Use these accounts only with the local demo database. Do not point the seed command at production.
 
+## Remove legacy supplier data
+
+Supplier management, supplier ledger, and supplier references have been removed from the application. Existing MongoDB records are left untouched until explicitly cleaned. To permanently remove supplier references and the legacy `suppliers`, `supplierledgerentries`, and `supplierratings` collections, back up the database first, then run `npm run remove:supplier-data` from `backend/` with `CONFIRM_SUPPLIER_DATA_PURGE` set to the exact database name. For production databases, also set `ALLOW_PRODUCTION_DATA_PURGE=YES`. This cleanup cannot be undone without restoring a backup.
+
 ## Role rules
 
 | Role | Access |
 | --- | --- |
-| Owner | All warehouses; administer warehouses and users; create, approve, receive, and cancel purchase orders; manage supplier payments. |
+| Owner | All warehouses; administer warehouses and users; create, approve, receive, and cancel purchase orders. |
 | Manager | One assigned warehouse; receive/issue/adjust stock, submit and receive orders for that warehouse, and initiate transfers out of it. |
 | Staff | Inventory operations and purchase order drafting/submission. |
 | Auditor | Read-only operational/report access plus audit log, verification, and CSV export. |

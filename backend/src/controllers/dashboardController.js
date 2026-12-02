@@ -11,6 +11,7 @@ async function getDashboard(req, res, next) {
       req.user.businessId,
       nearExpiryDays,
       req.user.warehouseId || req.user.activeWarehouseId || undefined,
+      req.user.role === "owner",
     );
 
     return res.status(200).json({

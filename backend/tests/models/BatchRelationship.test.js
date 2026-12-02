@@ -11,9 +11,6 @@ describe("Batch Relationship Tests", () => {
     assert.equal(Batch.schema.path("productId").options.ref, "Product");
   });
 
-  it("should reference the Supplier model", () => {
-    assert.equal(Batch.schema.path("supplierId").options.ref, "Supplier");
-  });
 
   it("should require businessId", () => {
     assert.equal(Batch.schema.path("businessId").isRequired, true);
@@ -23,9 +20,4 @@ describe("Batch Relationship Tests", () => {
     assert.equal(Batch.schema.path("productId").isRequired, true);
   });
 
-  it("should keep supplierId optional", () => {
-    const supplierIdPath = Batch.schema.path("supplierId");
-
-    assert.notEqual(supplierIdPath.isRequired, true);
-  });
 });

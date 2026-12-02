@@ -23,19 +23,19 @@ function StatCard({
   return (
     <div
       className={cn(
-        "rounded-lg border border-slate-200 bg-white p-5 shadow-sm",
+        "rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-black/10 transition-transform duration-200 hover:-translate-y-0.5 hover:border-slate-300",
         className,
       )}
     >
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">{value}</p>
+          <p className="text-xs font-medium tracking-wide text-slate-500">{title}</p>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
           {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
         </div>
         <div
           className={cn(
-            "flex h-10 w-10 items-center justify-center rounded-lg",
+            "flex h-10 w-10 items-center justify-center rounded-xl",
             toneClasses[tone] || toneClasses.slate,
           )}
         >

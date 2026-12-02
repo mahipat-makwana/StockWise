@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   Package,
   Layers,
-  Truck,
   ArrowDownCircle,
   ArrowUpCircle,
   BarChart3,
@@ -24,18 +23,15 @@ import {
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/products", label: "Products", icon: Package },
-  { to: "/categories", label: "Categories", icon: Layers },
-  { to: "/suppliers", label: "Suppliers", icon: Truck },
   { to: "/purchase-orders", label: "Purchase orders", icon: ClipboardList },
   { to: "/transfers", label: "Transfers", icon: ArrowLeftRight, roles: ["owner", "manager"] },
-  { to: "/reorder", label: "Reorder report", icon: BarChart3 },
+  { to: "/alerts", label: "Alerts & Reorder", icon: Bell },
   { to: "/audit", label: "Audit log", icon: ClipboardCheck, roles: ["owner", "auditor"] },
   { to: "/warehouses", label: "Warehouses", icon: Warehouse, ownerOnly: true },
   { to: "/batches", label: "Batches", icon: Layers },
   { to: "/stock/in", label: "Stock In", icon: ArrowDownCircle, roles: ["owner", "staff", "manager"] },
   { to: "/stock/out", label: "Stock Out", icon: ArrowUpCircle, roles: ["owner", "staff", "manager"] },
   { to: "/stock/history", label: "Movements", icon: BarChart3 },
-  { to: "/alerts", label: "Alerts", icon: Bell },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/staff", label: "Staff", icon: UsersRound, ownerOnly: true },
   { to: "/account/password", label: "Change password", icon: KeyRound },
@@ -48,27 +44,27 @@ function Sidebar({ open = false, onClose }) {
   return (
     <aside
       className={cn(
-        "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:h-dvh lg:shrink-0 lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-slate-950 transition-transform duration-200 lg:static lg:h-dvh lg:shrink-0 lg:translate-x-0",
         open ? "translate-x-0" : "-translate-x-full",
       )}
       aria-label="Main navigation"
     >
       {/* Brand */}
-      <div className="flex h-16 items-center gap-2 border-b border-slate-200 px-6">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white">
+      <div className="flex h-16 items-center gap-2 border-b border-slate-200 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white shadow-lg shadow-blue-950/40">
           <Store className="h-5 w-5" />
         </div>
         <div className="flex flex-col">
-          <span className="text-base font-semibold leading-none text-slate-900">
+          <span className="text-base font-semibold leading-none tracking-tight text-slate-900">
             StockWise
           </span>
-          <span className="text-xs text-slate-500">Inventory</span>
+          <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-slate-500">Inventory workspace</span>
         </div>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
-        <ul className="space-y-1">
+      <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <ul className="space-y-1.5">
           {NAV_ITEMS.filter((item) => (!item.ownerOnly || user?.role === "owner") && (!item.roles || item.roles.includes(user?.role))).map((item) => {
             const Icon = item.icon;
             const isActive =
@@ -80,9 +76,9 @@ function Sidebar({ open = false, onClose }) {
                   to={item.to}
                   onClick={onClose}
                   className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                     isActive
-                      ? "bg-brand-50 text-brand-700"
+                      ? "bg-brand-600 text-white shadow-md shadow-blue-950/30"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                   )}
                 >

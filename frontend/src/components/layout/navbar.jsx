@@ -20,7 +20,7 @@ function Navbar({ onMenu }) {
   }, [activeWarehouseId]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:gap-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 bg-slate-900 px-3 sm:gap-4 sm:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -33,10 +33,10 @@ function Navbar({ onMenu }) {
 
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white shadow-md shadow-blue-950/30">
             <span className="text-sm font-bold">SW</span>
           </div>
-          <span className="hidden text-base font-semibold text-slate-900 sm:inline">
+          <span className="hidden text-base font-semibold tracking-tight text-slate-900 sm:inline">
             StockWise
           </span>
         </Link>

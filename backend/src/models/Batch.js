@@ -7,10 +7,6 @@ const batchSchema = new mongoose.Schema(
       ref: "Product",
       required: true,
     },
-    supplierId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Supplier",
-    },
     purchaseOrderId: { type: mongoose.Schema.Types.ObjectId, ref: "PurchaseOrder", default: null },
     businessId: {
       type: mongoose.Schema.Types.ObjectId,

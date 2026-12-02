@@ -6,9 +6,9 @@ import "dotenv/config";
 import Business from "../../src/models/Business.js";
 import User from "../../src/models/User.js";
 import Product from "../../src/models/Product.js";
-import Supplier from "../../src/models/Supplier.js";
 import Batch from "../../src/models/Batch.js";
 import StockMovement from "../../src/models/StockMovement.js";
+import Warehouse from "../../src/models/Warehouse.js";
 
 import stockIn from "../../src/services/stockInService.js";
 import testDatabaseConnection from "../../src/config/testDb.js";
@@ -20,16 +20,13 @@ describe("Stock In Tests", () => {
   let productA;
   let productB;
   let expiryProduct;
-  let supplierA;
-  let supplierB;
+  let warehouseA;
+  let warehouseB;
 
   const PHONE_A = "9876689012";
   const PHONE_B = "9876690123";
 
   const USER_EMAIL = "stockin-owner@example.com";
-
-  const SUPPLIER_PHONE_A = "9876701234";
-  const SUPPLIER_PHONE_B = "9876712345";
 
   const SKU_A = "STOCKIN_PRODUCT_A";
   const SKU_B = "STOCKIN_PRODUCT_B";
@@ -52,7 +49,7 @@ describe("Stock In Tests", () => {
     await Business.init();
     await User.init();
     await Product.init();
-    await Supplier.init();
+    await Warehouse.init();
     await Batch.init();
     await StockMovement.init();
 
@@ -64,12 +61,6 @@ describe("Stock In Tests", () => {
 
     await Product.deleteMany({
       sku: { $in: [SKU_A, SKU_B, SKU_EXPIRY] },
-    });
-
-    await Supplier.deleteMany({
-      phone: {
-        $in: [SUPPLIER_PHONE_A, SUPPLIER_PHONE_B],
-      },
     });
 
     await User.deleteMany({ email: USER_EMAIL });
@@ -128,18 +119,8 @@ describe("Stock In Tests", () => {
       expiryTracking: true,
     });
 
-    // Create suppliers
-    supplierA = await Supplier.create({
-      name: "Stock In Supplier A",
-      phone: SUPPLIER_PHONE_A,
-      businessId: businessA._id,
-    });
-
-    supplierB = await Supplier.create({
-      name: "Stock In Supplier B",
-      phone: SUPPLIER_PHONE_B,
-      businessId: businessB._id,
-    });
+    warehouseA = await Warehouse.create({ businessId: businessA._id, code: "STOCKIN-A", name: "Stock In Warehouse A" });
+    warehouseB = await Warehouse.create({ businessId: businessB._id, code: "STOCKIN-B", name: "Stock In Warehouse B" });
   });
 
   after(async () => {
@@ -153,11 +134,7 @@ describe("Stock In Tests", () => {
       sku: { $in: [SKU_A, SKU_B, SKU_EXPIRY] },
     });
 
-    await Supplier.deleteMany({
-      phone: {
-        $in: [SUPPLIER_PHONE_A, SUPPLIER_PHONE_B],
-      },
-    });
+    await Warehouse.deleteMany({ _id: { $in: [warehouseA?._id, warehouseB?._id].filter(Boolean) } });
 
     await User.deleteMany({ email: USER_EMAIL });
 
@@ -172,7 +149,7 @@ describe("Stock In Tests", () => {
     const result = await stockIn(
       {
         productId: productA._id,
-        supplierId: supplierA._id,
+        warehouseId: warehouseA._id,
         batchNumber: TEST_BATCHES[0],
         quantity: 100,
         unitCost: 50,
@@ -208,26 +185,6 @@ describe("Stock In Tests", () => {
     );
 
     assert.equal(await Batch.findOne({ batchNumber: TEST_BATCHES[1] }), null);
-  });
-
-  it("should reject a supplier belonging to another business", async () => {
-    await assert.rejects(
-      stockIn(
-        {
-          productId: productA._id,
-          supplierId: supplierB._id,
-          batchNumber: TEST_BATCHES[2],
-          quantity: 50,
-          unitCost: 40,
-          reason: TEST_REASON,
-        },
-        businessA._id,
-        userA._id,
-      ),
-      /Supplier not found or does not belong to this business/,
-    );
-
-    assert.equal(await Batch.findOne({ batchNumber: TEST_BATCHES[2] }), null);
   });
 
   it("should reject stock without expiry date for expiry-tracked product", async () => {

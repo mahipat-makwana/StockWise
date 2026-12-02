@@ -144,7 +144,6 @@ async function getProductStockReport(businessId, warehouseId) {
 async function getBatchInventoryReport(businessId, warehouseId) {
   return Batch.find({ businessId, ...(warehouseId ? { warehouseId } : {}) })
     .populate("productId", "name sku")
-    .populate("supplierId", "name")
     .sort({ receivedAt: -1 });
 }
 

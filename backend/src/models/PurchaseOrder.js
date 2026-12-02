@@ -10,11 +10,9 @@ const line = new mongoose.Schema({
 const schema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: "Business", required: true, index: true },
   warehouseId: { type: mongoose.Schema.Types.ObjectId, ref: "Warehouse", required: true },
-  supplierId: { type: mongoose.Schema.Types.ObjectId, ref: "Supplier", required: true },
   poNumber: { type: String, required: true },
   status: { type: String, enum: ["draft", "submitted", "approved", "partially_received", "received", "cancelled"], default: "draft" },
   items: { type: [line], validate: { validator: a => a.length > 0, message: "At least one purchase order line is required" } },
-  expectedDate: Date,
   notes: { type: String, trim: true, default: "" },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },

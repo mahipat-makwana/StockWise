@@ -12,7 +12,6 @@ function StockIn() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     productId: "",
-    supplierId: "",
     batchNumber: "",
     quantity: "",
     unitCost: "",
@@ -28,14 +27,6 @@ function StockIn() {
     },
   });
 
-  const { data: suppliers = [], error: suppliersError } = useQuery({
-    queryKey: ["suppliers"],
-    queryFn: async () => {
-      const res = await api.get("/suppliers");
-      return res.data.data;
-    },
-  });
-
   const mutation = useMutation({
     mutationFn: (payload) => api.post("/stock/in", payload),
     onSuccess: () => {
@@ -47,7 +38,6 @@ function StockIn() {
       toast.success("Stock received successfully");
       setForm({
         productId: "",
-        supplierId: "",
         batchNumber: "",
         quantity: "",
         unitCost: "",
@@ -84,9 +74,9 @@ function StockIn() {
 
       <Card>
         <CardContent className="p-4 sm:p-6">
-          {(productsError || suppliersError) && (
+          {productsError && (
             <p className="mb-4 text-sm text-red-600">
-              {getApiErrorMessage(productsError || suppliersError)}
+              {getApiErrorMessage(productsError)}
             </p>
           )}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -103,22 +93,6 @@ function StockIn() {
                 {products.map((p) => (
                   <option key={p._id} value={p._id}>
                     {p.name} ({p.sku})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="supplierId">Supplier (optional)</Label>
-              <select
-                id="supplierId"
-                className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm"
-                value={form.supplierId}
-                onChange={(e) => update("supplierId", e.target.value)}
-              >
-                <option value="">Select supplier...</option>
-                {suppliers.map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name}
                   </option>
                 ))}
               </select>

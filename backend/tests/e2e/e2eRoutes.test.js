@@ -10,7 +10,6 @@ import testDatabaseConnection from "../../src/config/testDb.js";
 import Business from "../../src/models/Business.js";
 import User from "../../src/models/User.js";
 import Category from "../../src/models/Category.js";
-import Supplier from "../../src/models/Supplier.js";
 import Product from "../../src/models/Product.js";
 import Batch from "../../src/models/Batch.js";
 import StockMovement from "../../src/models/StockMovement.js";
@@ -24,7 +23,6 @@ describe("E2E HTTP Route Suite", () => {
   const OWNER_EMAIL_B = "e2e-owner-b@stockwise.test";
   const STAFF_EMAIL_A = "e2e-staff-a@stockwise.test";
   const STAFF_EMAIL_DENIED = "e2e-staff-denied@stockwise.test";
-  const SUPPLIER_PHONE_A = "9333333333";
   const SKU_A = "E2E-RICE-001";
   const SKU_EXPIRY = "E2E-MILK-001";
 
@@ -36,7 +34,6 @@ describe("E2E HTTP Route Suite", () => {
   let businessIdA;
 
   let createdCategoryId;
-  let createdSupplierId;
   let createdProductId;
   let expiryProductId;
   let createdBatchId;
@@ -50,7 +47,6 @@ describe("E2E HTTP Route Suite", () => {
     await Alert.deleteMany({});
     await Batch.deleteMany({ batchNumber: /E2E/ });
     await Product.deleteMany({ sku: { $in: [SKU_A, SKU_EXPIRY] } });
-    await Supplier.deleteMany({ phone: SUPPLIER_PHONE_A });
     await Category.deleteMany({ name: /e2e/i });
     await RefreshToken.deleteMany({});
     await User.deleteMany({
@@ -64,7 +60,6 @@ describe("E2E HTTP Route Suite", () => {
     await Alert.deleteMany({});
     await Batch.deleteMany({ batchNumber: /E2E/ });
     await Product.deleteMany({ sku: { $in: [SKU_A, SKU_EXPIRY] } });
-    await Supplier.deleteMany({ phone: SUPPLIER_PHONE_A });
     await Category.deleteMany({ name: /e2e/i });
     await RefreshToken.deleteMany({});
     await User.deleteMany({
@@ -366,75 +361,6 @@ describe("E2E HTTP Route Suite", () => {
   });
 
   // -------------------------------------------------------------
-  // 4. Supplier APIs
-  // -------------------------------------------------------------
-  describe("4. Supplier APIs", () => {
-    it("POST /api/v1/suppliers should create a supplier", async () => {
-      const res = await request(app)
-        .post("/api/v1/suppliers")
-        .set("Authorization", `Bearer ${tokenA}`)
-        .send({
-          name: "E2E Wholesalers",
-          phone: SUPPLIER_PHONE_A,
-          email: "e2e-supplier@test.com",
-          address: "Grains Market",
-        });
-
-      assert.equal(res.status, 201);
-      assert.equal(res.body.success, true);
-      createdSupplierId = res.body.data._id;
-    });
-
-    it("GET /api/v1/suppliers should list suppliers", async () => {
-      const res = await request(app)
-        .get("/api/v1/suppliers")
-        .set("Authorization", `Bearer ${tokenA}`);
-
-      assert.equal(res.status, 200);
-      assert.equal(res.body.count, 1);
-    });
-
-    it("GET /api/v1/suppliers/:id should return details", async () => {
-      const res = await request(app)
-        .get(`/api/v1/suppliers/${createdSupplierId}`)
-        .set("Authorization", `Bearer ${tokenA}`);
-
-      assert.equal(res.status, 200);
-      assert.equal(res.body.data.name, "E2E Wholesalers");
-    });
-
-    it("PATCH /api/v1/suppliers/:id should update details", async () => {
-      const res = await request(app)
-        .patch(`/api/v1/suppliers/${createdSupplierId}`)
-        .set("Authorization", `Bearer ${tokenA}`)
-        .send({ address: "Updated Market, Mumbai" });
-
-      assert.equal(res.status, 200);
-      assert.equal(res.body.data.address, "Updated Market, Mumbai");
-    });
-
-    it("should forbid staff from creating, updating, or deleting suppliers", async () => {
-      const [createRes, updateRes, deleteRes] = await Promise.all([
-        request(app)
-          .post("/api/v1/suppliers")
-          .set("Authorization", `Bearer ${staffTokenA}`)
-          .send({ name: "Staff Supplier", phone: "9444444444" }),
-        request(app)
-          .patch(`/api/v1/suppliers/${createdSupplierId}`)
-          .set("Authorization", `Bearer ${staffTokenA}`)
-          .send({ address: "Staff cannot change this" }),
-        request(app)
-          .delete(`/api/v1/suppliers/${createdSupplierId}`)
-          .set("Authorization", `Bearer ${staffTokenA}`),
-      ]);
-
-      assert.equal(createRes.status, 403);
-      assert.equal(updateRes.status, 403);
-      assert.equal(deleteRes.status, 403);
-    });
-  });
-
-  // -------------------------------------------------------------
   // 5. Product APIs
   // -------------------------------------------------------------
   describe("5. Product APIs", () => {
@@ -540,7 +466,6 @@ describe("E2E HTTP Route Suite", () => {
         .set("Authorization", `Bearer ${tokenA}`)
         .send({
           productId: createdProductId,
-          supplierId: createdSupplierId,
           batchNumber: "E2E-BATCH-001",
           quantity: 100,
           unitCost: 60,
@@ -712,7 +637,6 @@ describe("E2E HTTP Route Suite", () => {
       assert.equal(res.body.success, true);
       assert.equal(res.body.data.summary.totalProducts, 2);
       assert.equal(res.body.data.summary.totalCategories, 1);
-      assert.equal(res.body.data.summary.totalSuppliers, 1);
       assert.ok(res.body.data.recentMovements.length > 0);
     });
   });

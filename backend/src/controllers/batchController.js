@@ -4,7 +4,6 @@ async function getAll(req, res, next) {
   try {
     const batches = await getAllBatches(req.user.businessId, {
       productId: req.query.productId,
-      supplierId: req.query.supplierId,
       warehouseId: req.user.warehouseId || req.query.warehouseId || req.user.activeWarehouseId,
     });
 

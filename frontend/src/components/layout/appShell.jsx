@@ -10,7 +10,7 @@ function AppShell({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-dvh min-h-0 overflow-hidden bg-slate-50">
+    <div className="flex h-dvh min-h-0 overflow-hidden bg-slate-950 text-slate-100">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -26,7 +26,7 @@ function AppShell({ children }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Navbar onMenu={() => setSidebarOpen(true)} />
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-screen-2xl px-3 py-4 sm:px-6 sm:py-6 2xl:px-8">
+          <div className="mx-auto w-full max-w-screen-2xl px-3 py-5 sm:px-6 sm:py-7 2xl:px-8">
             {children}
           </div>
         </main>

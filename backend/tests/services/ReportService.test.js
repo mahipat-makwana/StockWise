@@ -9,7 +9,6 @@ import Business from "../../src/models/Business.js";
 import User from "../../src/models/User.js";
 import Product from "../../src/models/Product.js";
 import Category from "../../src/models/Category.js";
-import Supplier from "../../src/models/Supplier.js";
 import Batch from "../../src/models/Batch.js";
 import StockMovement from "../../src/models/StockMovement.js";
 
@@ -28,7 +27,6 @@ describe("Inventory Report Service Tests", () => {
   let user;
   let product;
   let category;
-  let supplier;
 
   const suffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;
 
@@ -43,7 +41,6 @@ describe("Inventory Report Service Tests", () => {
     return Batch.create({
       productId: product._id,
       businessId: business._id,
-      supplierId: supplier._id,
       batchNumber: `${batchNumber}_${suffix}`,
       quantityReceived: quantity,
       remainingQty: quantity,
@@ -60,7 +57,6 @@ describe("Inventory Report Service Tests", () => {
       User.init(),
       Product.init(),
       Category.init(),
-      Supplier.init(),
       Batch.init(),
       StockMovement.init(),
     ]);
@@ -82,12 +78,6 @@ describe("Inventory Report Service Tests", () => {
 
     category = await Category.create({
       name: `report_category_${suffix}`,
-      businessId: business._id,
-    });
-
-    supplier = await Supplier.create({
-      name: "Report Supplier",
-      phone: "8" + String(Date.now()).slice(-9),
       businessId: business._id,
     });
 
@@ -118,7 +108,6 @@ describe("Inventory Report Service Tests", () => {
       await Batch.deleteMany({ businessId: business._id });
       await Product.deleteMany({ businessId: business._id });
       await Category.deleteMany({ businessId: business._id });
-      await Supplier.deleteMany({ businessId: business._id });
       await User.deleteOne({ _id: user?._id });
       await Business.deleteOne({ _id: business._id });
     }

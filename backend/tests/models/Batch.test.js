@@ -7,7 +7,6 @@ describe("Batch Model Tests", () => {
   it("should accept valid batch data", async () => {
     const batch = new Batch({
       productId: "691234567890123456789012",
-      supplierId: "691234567890123456789013",
       businessId: "691234567890123456789014",
       batchNumber: "BATCH001",
       quantityReceived: 100,
@@ -192,21 +191,6 @@ describe("Batch Model Tests", () => {
     });
 
     assert.ok(batch.receivedAt instanceof Date);
-  });
-
-  // Test 14: Optional supplierId
-  it("should accept a batch without supplierId", async () => {
-    const batch = new Batch({
-      productId: "691234567890123456789012",
-      businessId: "691234567890123456789014",
-      quantityReceived: 100,
-      remainingQty: 80,
-      unitCost: 50,
-    });
-
-    await assert.doesNotReject(async () => {
-      await batch.validate();
-    });
   });
 
   // Test 15: Optional batchNumber

@@ -9,7 +9,6 @@ import Business from "../../src/models/Business.js";
 import User from "../../src/models/User.js";
 import Product from "../../src/models/Product.js";
 import Category from "../../src/models/Category.js";
-import Supplier from "../../src/models/Supplier.js";
 import Batch from "../../src/models/Batch.js";
 import StockMovement from "../../src/models/StockMovement.js";
 
@@ -22,7 +21,6 @@ describe("Dashboard Service Tests", () => {
   let anotherBusiness;
   let user;
   let category;
-  let supplier;
   let product;
 
   const suffix = `${Date.now()}_${Math.floor(Math.random() * 100000)}`;
@@ -54,7 +52,6 @@ describe("Dashboard Service Tests", () => {
       User.init(),
       Product.init(),
       Category.init(),
-      Supplier.init(),
       Batch.init(),
       StockMovement.init(),
     ]);
@@ -86,12 +83,6 @@ describe("Dashboard Service Tests", () => {
       businessId: business._id,
     });
 
-    supplier = await Supplier.create({
-      name: "Dashboard Supplier",
-      phone: "9" + String(Date.now()).slice(-9),
-      businessId: business._id,
-    });
-
     product = await Product.create({
       name: "Dashboard Product",
       sku: `DASHBOARD_${suffix}`,
@@ -119,7 +110,6 @@ describe("Dashboard Service Tests", () => {
       await Batch.deleteMany({ businessId: business._id });
       await Product.deleteMany({ businessId: business._id });
       await Category.deleteMany({ businessId: business._id });
-      await Supplier.deleteMany({ businessId: business._id });
       await User.deleteOne({ _id: user?._id });
       await Business.deleteOne({ _id: business._id });
     }
@@ -131,12 +121,11 @@ describe("Dashboard Service Tests", () => {
     await mongoose.disconnect();
   });
 
-  it("should return total products, categories and suppliers", async () => {
+  it("should return total products and categories", async () => {
     const result = await getDashboardStats(business._id);
 
     assert.equal(result.summary.totalProducts, 1);
     assert.equal(result.summary.totalCategories, 1);
-    assert.equal(result.summary.totalSuppliers, 1);
   });
 
   it("should calculate total available stock excluding expired batches", async () => {

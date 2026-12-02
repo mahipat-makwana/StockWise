@@ -39,7 +39,7 @@ Use HTTPS for both apps. Prefer frontend and API hosts under the same site (for 
 1. Deploy the backend and frontend to staging with staging-only secrets and database access.
 2. Confirm `GET /api/v1/health` returns HTTP 200 and the frontend can make credentialed API requests from its configured origin.
 3. Run the backend suite against the staging test database, never the production database.
-4. In a browser, check owner and staff login, owner-only staff/product/category/supplier controls, staff stock-in/out/adjustment, alerts, reports, and change-password validation. Complete the successful password-change submission manually in the browser, then sign in with the new password.
+4. In a browser, check owner and staff login, owner-only staff/product/category controls, staff stock-in/out/adjustment, purchase-order create/approve/receive flows, alerts, reports, and change-password validation. Complete the successful password-change submission manually in the browser, then sign in with the new password.
 5. Check that invalid origins receive no CORS permission, production cookies carry `HttpOnly`, `Secure`, and `SameSite=Strict`, and application logs contain no credentials or tokens.
 6. Record the deployed commit, confirm backup/restore access, and document the hosting provider's rollback action before production rollout.
 
