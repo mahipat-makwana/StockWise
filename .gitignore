@@ -33,3 +33,6 @@ desktop.ini
 # Debug files
 npm-debug.log*
 yarn-debug.log*
+
+# Docs
+docs/StockWise_Technical_Report.docx
