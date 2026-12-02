@@ -19,14 +19,30 @@ Use Node.js compatible with the project dependencies and MongoDB configured as a
 3. Install dependencies in `backend/` and `frontend/` with `npm install`.
 4. Start the API (`npm run dev` in `backend/`) and Vite (`npm run dev` in `frontend/`).
 
-## Migrate current StockWise data
+## Deploy one Render Web Service
 
-Migration is a one-time copy into a fresh target database. It does not modify the source database. Stop writes to the old app during the copy to get a consistent snapshot, take a normal database backup first, then set:
+The repository root now provides the Render build and start scripts. Create one **Web Service** connected to this repository and leave **Root Directory** blank:
 
-- `MONGODB_SOURCE_URI`: URI for the existing StockWise database.
-- `MONGODB_URI`: URI for the new, empty `stockwise_next` database.
+- Build Command: `npm run build`
+- Start Command: `npm start`
+- Health Check Path: `/api/v1/health`
 
-Run from `backend/` with `npm run migrate:data`. The script preserves IDs and existing collections, creates one `MAIN` warehouse per business, assigns imported batches and stock movements to it, and builds a verifiable legacy audit baseline. Refresh-token sessions are intentionally not copied; users sign in again in the new app. If an import is interrupted, rerun with `MIGRATION_RESUME=true` before anyone writes to the target; do not use resume mode against a database that has begun serving the new app. Review imported document counts and sign in to the new app before switching users over. Keep the old database and app available as rollback until acceptance.
+The build script installs the backend and frontend from their lockfiles, then builds the Vite app into `frontend/dist`. In production, Express serves that directory and falls back to `index.html` for client-side routes. The API remains under `/api/v1`.
+
+Set these variables on the Render service:
+
+- `NODE_ENV=production`
+- `MONGODB_URI` to a MongoDB replica-set connection string (Atlas is suitable; the app uses transactions)
+- `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` to different random values of at least 32 bytes each
+- `JWT_ACCESS_EXPIRES_IN=15m`
+- `JWT_REFRESH_EXPIRES_IN=7d`
+- `CLIENT_URL` to the exact HTTPS origin of the Render service, without a trailing slash or path
+
+Render supplies `PORT`; do not hardcode a production port. Leave `VITE_API_BASE_URL` unset for this single-domain deployment so the frontend uses `/api/v1` on the same service. Allow the Render service's outbound IP ranges in the MongoDB Atlas IP access list. After deployment, `/` should load StockWise and `/api/v1/health` should return the API health response.
+
+## Current data migration status
+
+The backend package still declares a `migrate:data` command, but `backend/scripts/migrate-stockwise-data.js` is not present in this checkout. Do not run `npm run migrate:data` or assume deployment copies existing StockWise data automatically. Before switching to an existing production dataset, restore and verify the migration utility, or point the app only at a database whose data is already compatible with this application.
 
 ## Demo data
 
@@ -51,8 +67,8 @@ Supplier management, supplier ledger, and supplier references have been removed 
 
 | Role | Access |
 | --- | --- |
-| Owner | All warehouses; administer warehouses and users; create, approve, receive, and cancel purchase orders. |
-| Manager | One assigned warehouse; receive/issue/adjust stock, submit and receive orders for that warehouse, and initiate transfers out of it. |
+| Owner | All warehouses; administer warehouses and users; create, approve, receive, and cancel purchase orders; create transfers. |
+| Manager | One assigned warehouse; receive/issue/adjust stock and submit, approve, and record delivery for orders at that warehouse. |
 | Staff | Inventory operations and purchase order drafting/submission. |
 | Auditor | Read-only operational/report access plus audit log, verification, and CSV export. |
 

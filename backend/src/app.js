@@ -1,5 +1,7 @@
 import express from "express";
 import cors from "cors";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import notFound from "./middleware/notFound.js";
 import errorHandler from "./middleware/errorHandler.js";
 import cookieParser from "cookie-parser";
@@ -17,6 +19,7 @@ import procurementRoutes from "./routes/procurementRoutes.js";
 import { getClientOrigins } from "./config/serverConfig.js";
 
 const app = express();
+const frontendBuildPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../frontend/dist");
 app.disable("x-powered-by");
 app.use(express.json());
 const allowedClientOrigins = getClientOrigins();
@@ -49,6 +52,18 @@ app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/reports", reportRoutes);
 app.use("/api/v1/warehouses", warehouseRoutes);
 app.use("/api/v1", procurementRoutes);
+
+// In the single-service production deployment, Express serves the built Vite
+// frontend. API requests still reach the JSON 404 handler below.
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(frontendBuildPath));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && !/^\/api(?:\/|$)/.test(req.path) && req.accepts("html")) {
+      return res.sendFile(resolve(frontendBuildPath, "index.html"));
+    }
+    return next();
+  });
+}
 
 app.use(notFound);
 app.use(errorHandler);
