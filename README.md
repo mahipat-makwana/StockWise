@@ -188,5 +188,4 @@ Render free instances may sleep when idle; the first request after inactivity ca
 
 ## Project documents
 
-- [Technical report](docs/StockWise_Technical_Report.docx)
 - [Release readiness checklist](docs/release-readiness.md)
