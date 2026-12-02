@@ -7,7 +7,7 @@
     "node": ">=22.12.0 <25"
   },
   "scripts": {
-    "build": "npm ci --omit=dev --prefix backend && npm ci --prefix frontend && npm --prefix frontend run build",
+    "build": "npm ci --omit=dev --prefix backend && npm ci --include=dev --prefix frontend && npm --prefix frontend run build",
     "start": "npm --prefix backend start"
   }
 }

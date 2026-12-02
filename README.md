@@ -27,7 +27,7 @@ The repository root now provides the Render build and start scripts. Create one 
 - Start Command: `npm start`
 - Health Check Path: `/api/v1/health`
 
-The build script installs the backend and frontend from their lockfiles, then builds the Vite app into `frontend/dist`. In production, Express serves that directory and falls back to `index.html` for client-side routes. The API remains under `/api/v1`.
+The build script installs the backend production dependencies and all frontend dependencies (including Vite, which is a development dependency), then builds the app into `frontend/dist`. In production, Express serves that directory and falls back to `index.html` for client-side routes. The API remains under `/api/v1`.
 
 Set these variables on the Render service:
 
